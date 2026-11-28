@@ -13,6 +13,7 @@ import AppointMateBoard from "./AppointMateBoard";
 import GenericAutomationBoard from "./GenericAutomationBoard";
 import InvoiceAIBoard from "./InvoiceAIBoard";
 import DocuFlowBoard from "./DocuFlowBoard";
+import OmniPulseBoard from "./OmniPulseBoard";
 export default function AutomationDetailsPage() {
   const params = useParams();
   const router = useRouter();
@@ -72,6 +73,8 @@ export default function AutomationDetailsPage() {
         <InvoiceAIBoard />
       ) : id === "docuflow" ? (
         <DocuFlowBoard />
+      ) : id === "omnipulse" ? (
+        <OmniPulseBoard />
       ) : (
         <GenericAutomationBoard automation={automation} />
       )}
