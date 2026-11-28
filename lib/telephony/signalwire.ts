@@ -41,13 +41,14 @@ export async function searchNumbers(countryCode: string, areaCode?: string): Pro
     .map((n: any) => ({ phone_number: n.phone_number, friendly_name: n.friendly_name || n.phone_number, region: n.region || n.locality || null }));
 }
 
-export async function buyNumber(phoneNumber: string, voiceUrl: string, label: string): Promise<PurchasedNumber> {
+export async function buyNumber(phoneNumber: string, voiceUrl: string, label: string, smsUrl?: string): Promise<PurchasedNumber> {
   const { url, auth } = base();
   const body = new URLSearchParams({
     PhoneNumber: phoneNumber,
     VoiceUrl: voiceUrl,
     VoiceMethod: "POST",
     FriendlyName: label.slice(0, 64),
+    ...(smsUrl ? { SmsUrl: smsUrl, SmsMethod: "POST" } : {}),
   });
   const res = await fetch(`${url}/IncomingPhoneNumbers.json`, {
     method: "POST",
@@ -78,5 +79,44 @@ export const signalwireProvider: TelephonyProvider = {
   release: releaseNumber,
   search: searchNumbers,
   buy: (phoneNumber, label) =>
-    buyNumber(phoneNumber, process.env.VOICE_INBOUND_URL || "https://voice.knoxified.org/voice/inbound", label),
+    buyNumber(phoneNumber, process.env.VOICE_INBOUND_URL || "https://voice.knoxified.org/voice/inbound", label, smsInboundUrl()),
 };
+
+// ---------- Texting (Compatibility API) ----------
+
+export function smsInboundUrl() {
+  return `${process.env.APP_URL || "https://dashboard.knoxified.org"}/api/sms/inbound`;
+}
+
+// Point a number's incoming texts at the dashboard so STOP replies are honoured.
+// Safe to repeat; numbers bought before texting existed get fixed the first time they send.
+const hooked = new Set<string>();
+export async function ensureSmsWebhook(sid: string | null) {
+  if (!sid || hooked.has(sid)) return;
+  const { url, auth } = base();
+  const res = await fetch(`${url}/IncomingPhoneNumbers/${encodeURIComponent(sid)}.json`, {
+    method: "POST",
+    headers: { Authorization: auth, "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({ SmsUrl: smsInboundUrl(), SmsMethod: "POST" }),
+  });
+  if (res.ok) hooked.add(sid);
+  else console.error("ensureSmsWebhook failed:", res.status);
+}
+
+export type SmsSendResult = { ok: true; sid: string | null } | { ok: false; status: number; code: number | null };
+
+export async function sendSignalWireSms(from: string, to: string, body: string): Promise<SmsSendResult> {
+  const { url, auth } = base();
+  try {
+    const res = await fetch(`${url}/Messages.json`, {
+      method: "POST",
+      headers: { Authorization: auth, "Content-Type": "application/x-www-form-urlencoded" },
+      body: new URLSearchParams({ From: from, To: to, Body: body }),
+    });
+    const json: any = await res.json().catch(() => ({}));
+    if (res.ok) return { ok: true, sid: json?.sid || null };
+    return { ok: false, status: res.status, code: Number(json?.code) || null };
+  } catch {
+    return { ok: false, status: 0, code: null };
+  }
+}
