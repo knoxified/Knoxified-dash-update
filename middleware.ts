@@ -41,6 +41,7 @@ export async function middleware(request: NextRequest) {
     !request.nextUrl.pathname.startsWith('/reset-password') &&
     !request.nextUrl.pathname.startsWith('/invoice/') &&
     !request.nextUrl.pathname.startsWith('/doc/') &&
+    !request.nextUrl.pathname.startsWith('/trip/') &&
     !request.nextUrl.pathname.startsWith('/api') &&
     !request.nextUrl.pathname.startsWith('/auth')
   ) {

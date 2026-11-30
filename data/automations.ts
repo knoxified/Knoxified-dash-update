@@ -36,6 +36,7 @@ export const AUTOMATION_CATALOG_KEYS: Record<string, string> = {
   invoiceai: "invoice_send",
   docuflow: "doc_send",
   omnipulse: "sms_send",
+  routemaster: "route_plan",
 };
 
 export const AUTOMATIONS: Automation[] = [
