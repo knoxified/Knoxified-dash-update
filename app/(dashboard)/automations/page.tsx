@@ -18,6 +18,9 @@ export default function AutomationsPage() {
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [planLimit, setPlanLimit] = useState<number>(1);
   const [planName, setPlanName] = useState<string>("");
+  // Same rule as the voice agent + lib/plan-access.ts: a plan with a price is paid.
+  // The 24h swap lock only applies to non-paid plans (trial / expired).
+  const [isPaid, setIsPaid] = useState<boolean>(false);
   
   // Settings modal state
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -41,7 +44,7 @@ export default function AutomationsPage() {
           const [userAutosRes, catalogRes, userPlanRes] = await Promise.all([
             supabase.from('user_automations').select('*').eq('user_id', user.id),
             supabase.from('automation_catalog').select('id, key, name, slot_required, trial_eligible, is_active').eq('is_active', true),
-            supabase.from('users').select('plans(name, limit_active_automations)').eq('id', user.id).single(),
+            supabase.from('users').select('plans(name, price, limit_active_automations)').eq('id', user.id).single(),
           ]);
 
           if (userAutosRes.error) {
@@ -63,6 +66,7 @@ export default function AutomationsPage() {
           if (isMounted && plan) {
             setPlanLimit(plan.limit_active_automations ?? 1);
             setPlanName(plan.name || "");
+            setIsPaid(Number(plan.price) > 0);
           }
         }
         
@@ -130,8 +134,8 @@ export default function AutomationsPage() {
         return;
       }
 
-      if (!isUndo) {
-        // Is a DIFFERENT automation currently sitting in its 24h swap-lock,
+      if (!isUndo && !isPaid) {
+        // Paid plans have no swap lock. Is a DIFFERENT automation currently sitting in its 24h swap-lock,
         // disabled early? If so, block picking anything but that one until
         // the lock clears (re-enabling IT is always allowed, see isUndo above).
         const lockedElsewhere = automations.find(
@@ -159,7 +163,8 @@ export default function AutomationsPage() {
         return;
       }
 
-      if (isUndo) {
+      if (isUndo || isPaid) {
+        // Paid plans never earn a lock (also clears any stale lock from before upgrading).
         lockedUntilToSet = null;
       } else {
         // Only counts as a "swap" (and earns a fresh 24h lock) if this enable
