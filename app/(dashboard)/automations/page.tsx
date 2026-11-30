@@ -1,35 +1,20 @@
 "use client";
-import { Select, SelectField } from "@/components/ui/Select";
+import { SelectField } from "@/components/ui/Select";
+import AutomationCard from "@/components/AutomationCard";
+import { EmptyState, btnGhost } from "@/components/automation-ui";
 import { Search, Settings, X, Plus, Workflow, ArrowRight } from "lucide-react";
-import { motion } from "motion/react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { AUTOMATIONS, AUTOMATION_CATALOG_KEYS } from "@/data/automations";
 
-// Color psychology per category, instead of one flat cyan for every card
-// regardless of what it does: Sales=emerald (growth/money), Marketing=violet
-// (creativity), Support=cyan (trust/calm, the brand default), Operations=sky
-// (efficiency), Finance=amber (value), HR=rose (human warmth), Legal=indigo
-// (formality), Admin=slate (neutral/utility).
-const CATEGORY_THEME: Record<string, { icon: string; glow: string; border: string; badge: string; shadow: string }> = {
-  Sales: { icon: "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400", glow: "bg-emerald-500/10", border: "hover:border-emerald-400/60", badge: "bg-emerald-100 dark:bg-emerald-500/10 text-emerald-700 dark:text-emerald-400", shadow: "group-hover:shadow-[0_0_18px_rgba(16,185,129,0.4)]" },
-  Marketing: { icon: "bg-violet-500/10 text-violet-600 dark:text-violet-400", glow: "bg-violet-500/10", border: "hover:border-violet-400/60", badge: "bg-violet-100 dark:bg-violet-500/10 text-violet-700 dark:text-violet-400", shadow: "group-hover:shadow-[0_0_18px_rgba(139,92,246,0.4)]" },
-  Support: { icon: "bg-[color:var(--accent)]/10 text-[color:var(--accent)]", glow: "bg-[color:var(--accent)]/10", border: "hover:border-[color:var(--accent)]/60", badge: "bg-sky-100 dark:bg-[color:var(--accent)]/10 text-sky-700 dark:text-[color:var(--accent)]", shadow: "group-hover:shadow-[0_0_18px_rgba(0,229,255,0.4)]" },
-  Operations: { icon: "bg-sky-500/10 text-sky-600 dark:text-sky-400", glow: "bg-sky-500/10", border: "hover:border-sky-400/60", badge: "bg-sky-100 dark:bg-sky-500/10 text-sky-700 dark:text-sky-400", shadow: "group-hover:shadow-[0_0_18px_rgba(56,189,248,0.4)]" },
-  Finance: { icon: "bg-amber-500/10 text-amber-600 dark:text-amber-400", glow: "bg-amber-500/10", border: "hover:border-amber-400/60", badge: "bg-amber-100 dark:bg-amber-500/10 text-amber-700 dark:text-amber-400", shadow: "group-hover:shadow-[0_0_18px_rgba(245,158,11,0.4)]" },
-  HR: { icon: "bg-rose-500/10 text-rose-600 dark:text-rose-400", glow: "bg-rose-500/10", border: "hover:border-rose-400/60", badge: "bg-rose-100 dark:bg-rose-500/10 text-rose-700 dark:text-rose-400", shadow: "group-hover:shadow-[0_0_18px_rgba(244,63,94,0.4)]" },
-  Legal: { icon: "bg-indigo-500/10 text-indigo-600 dark:text-indigo-400", glow: "bg-indigo-500/10", border: "hover:border-indigo-400/60", badge: "bg-indigo-100 dark:bg-indigo-500/10 text-indigo-700 dark:text-indigo-400", shadow: "group-hover:shadow-[0_0_18px_rgba(99,102,241,0.4)]" },
-  Admin: { icon: "bg-slate-500/10 text-slate-600 dark:text-slate-400", glow: "bg-slate-500/10", border: "hover:border-slate-400/60", badge: "bg-slate-100 dark:bg-slate-500/10 text-slate-700 dark:text-slate-400", shadow: "group-hover:shadow-[0_0_18px_rgba(100,116,139,0.4)]" },
-};
-const DEFAULT_CATEGORY_THEME = CATEGORY_THEME.Support;
-
 export default function AutomationsPage() {
   const router = useRouter();
   const [automations, setAutomations] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState("");
+  const [category, setCategory] = useState("All");
   const [currentUser, setCurrentUser] = useState<any>(null);
   const [planLimit, setPlanLimit] = useState<number>(1);
   const [planName, setPlanName] = useState<string>("");
@@ -319,10 +304,13 @@ export default function AutomationsPage() {
     }
   };
 
-  const filteredAutomations = automations.filter(aut => 
-    aut.name.toLowerCase().includes(searchQuery.toLowerCase()) || 
-    (aut.description && aut.description.toLowerCase().includes(searchQuery.toLowerCase()))
+  const filteredAutomations = automations.filter(aut =>
+    (category === "All" || aut.category === category) &&
+    (aut.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      (aut.description && aut.description.toLowerCase().includes(searchQuery.toLowerCase())))
   );
+  const usedSlots = automations.filter(a => a.enabled).reduce((sum, a) => sum + (a.slotRequired ?? 1), 0);
+  const categories = ["All", ...Array.from(new Set(AUTOMATIONS.map(a => a.category)))];
 
   if (loading) {
     return (
@@ -371,144 +359,77 @@ export default function AutomationsPage() {
   }
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-4 duration-700">
-      <div className="flex flex-col md:flex-row md:items-end justify-between gap-4">
+    <div className="space-y-7 animate-in fade-in slide-in-from-bottom-4 duration-700">
+      <div className="flex flex-col gap-5 md:flex-row md:items-end md:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-white mb-2">
-            Automations
-          </h1>
-          <p className="text-slate-500 dark:text-[#888] text-sm">
-            Micro-services that run silently in the background of your business.
+          <h1 className="text-2xl sm:text-3xl font-semibold tracking-tight text-slate-900 dark:text-white">Automations</h1>
+          <p className="mt-2 max-w-xl text-sm text-slate-500 dark:text-slate-400">
+            Turn on the automations you need. They run in the background of your business.
           </p>
         </div>
-        <button 
-          onClick={() => setIsRuleBuilderOpen(true)}
-          className="flex items-center gap-2 bg-[color:var(--accent)] hover:opacity-90 text-slate-900 text-sm font-medium px-4 py-2.5 rounded-lg transition-all shadow-[0_0_20px_rgba(0,229,255,0.25)] hover:shadow-[0_0_28px_rgba(0,229,255,0.4)]"
-        >
-          <Plus size={18} /> Create Custom Rule
+        <div className="w-full md:w-72 rounded-2xl border border-slate-200 dark:border-white/[0.07] bg-white dark:bg-[#0F172A] p-4">
+          <div className="flex items-baseline justify-between">
+            <span className="text-sm font-medium text-slate-900 dark:text-white">Active slots</span>
+            <span className="text-sm text-slate-500 dark:text-slate-400"><b className="text-slate-900 dark:text-white">{usedSlots}</b> of {planLimit}</span>
+          </div>
+          <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-slate-200 dark:bg-white/10">
+            <div
+              className="h-full rounded-full bg-gradient-to-r from-[color:var(--accent)] to-violet-400 shadow-[0_0_10px_var(--accent-glow)] transition-all duration-500"
+              style={{ width: `${Math.min(100, planLimit ? (usedSlots / planLimit) * 100 : 0)}%` }}
+            />
+          </div>
+          {planName && <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">{planName} plan</p>}
+        </div>
+      </div>
+
+      <div className="flex flex-col gap-3 md:flex-row md:items-center">
+        <div className="relative w-full md:max-w-sm">
+          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" size={16} />
+          <input
+            type="text"
+            placeholder="Search automations"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+            className="w-full rounded-xl border border-slate-200 dark:border-white/10 bg-white dark:bg-[#0F172A] py-2.5 pl-10 pr-4 text-sm text-slate-900 dark:text-white placeholder:text-slate-400 focus:border-[color:var(--accent)] focus:outline-none focus:ring-2 focus:ring-[color:var(--accent)]/25"
+          />
+        </div>
+        <div className="-mx-1 flex min-w-0 gap-2 overflow-x-auto px-1 pb-1">
+          {categories.map((c) => (
+            <button
+              key={c}
+              onClick={() => setCategory(c)}
+              aria-pressed={category === c}
+              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-sm font-medium transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[color:var(--accent)]/60 ${
+                category === c
+                  ? "border-[color:var(--accent)]/50 bg-[color:var(--accent)]/10 text-slate-900 dark:text-[color:var(--accent)] shadow-[0_0_14px_-6px_var(--accent-glow)]"
+                  : "border-slate-200 dark:border-white/10 text-slate-600 dark:text-slate-300 hover:border-slate-300 dark:hover:border-white/20"
+              }`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+        <button onClick={() => setIsRuleBuilderOpen(true)} className={`${btnGhost} md:ml-auto shrink-0 whitespace-nowrap`}>
+          <Plus size={16} /> Custom rule
         </button>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-4 mb-8">
-        <div className="relative flex-1 max-w-md">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 dark:text-[#888]" size={16} />
-          <input 
-            type="text" 
-            placeholder="Search automations..." 
-            value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-white/5 text-slate-900 dark:text-white text-sm rounded-lg pl-9 pr-4 py-2.5 focus:outline-none focus:border-[color:var(--accent)] focus:ring-1 focus:ring-[color:var(--accent)] transition-all placeholder:text-slate-400 dark:text-[#666]"
-          />
-        </div>
-        <div className="w-48">
-          <Select
-            value="All Categories"
-            onChange={() => {}}
-            options={[
-              { value: "All Categories", label: "All Categories" },
-              { value: "Sales", label: "Sales" },
-              { value: "Marketing", label: "Marketing" },
-              { value: "Operations", label: "Operations" },
-              { value: "Finance", label: "Finance" },
-              { value: "Support", label: "Support" },
-              { value: "Admin", label: "Admin" }
-            ]}
-          />
-        </div>
-      </div>
-
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-6">
-        {filteredAutomations.map((aut, idx) => {
-          const nameParts = aut.name.split(" ");
-          const possibleEmoji = nameParts[nameParts.length - 1];
-          const hasEmojiMatch = /\p{Emoji}/u.test(possibleEmoji);
-          const icon = hasEmojiMatch ? possibleEmoji : "⚡";
-          const title = hasEmojiMatch ? nameParts.slice(0, -1).join(" ") : aut.name;
-          const catTheme = CATEGORY_THEME[aut.category] || DEFAULT_CATEGORY_THEME;
-
-          return (
-            <motion.div
+      {filteredAutomations.length === 0 ? (
+        <EmptyState title="No automations match" hint="Try a different search or category." />
+      ) : (
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2 xl:grid-cols-3">
+          {filteredAutomations.map((aut, idx) => (
+            <AutomationCard
               key={aut.id}
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: (idx % 9) * 0.05 }}
-              onClick={() => aut.catalogId && router.push(`/automations/${aut.id}`)}
-              className={`relative overflow-hidden rounded-2xl p-8 flex flex-col group backdrop-blur-md border transition-all duration-300 transform-gpu ${
-                aut.catalogId ? 'cursor-pointer hover:-translate-y-1' : 'cursor-default opacity-60'
-              } ${
-                aut.enabled
-                  ? `bg-gradient-to-br from-white to-slate-50 dark:from-[#0F172A] dark:via-[#0F172A] dark:to-[#0F172A] border-slate-200 dark:border-white/10 shadow-[0_0_20px_rgba(0,0,0,0.06)] ${catTheme.border}`
-                  : 'bg-white dark:bg-[#0F172A] border-slate-200 dark:border-white/5 hover:border-slate-300 dark:hover:border-white/10'
-              }`}
-            >
-              {aut.enabled && (
-                <div className={`absolute top-0 right-0 w-56 h-56 ${catTheme.glow} rounded-full blur-3xl -mr-16 -mt-16 pointer-events-none opacity-60 group-hover:opacity-100 transition-opacity duration-500`}></div>
-              )}
-
-              <div className="relative z-10 flex items-start justify-between mb-5">
-                <div className="flex items-center gap-3.5">
-                  <div className={`w-12 h-12 rounded-full ${catTheme.icon} flex items-center justify-center text-2xl ${catTheme.shadow} transition-shadow`}>
-                    {icon}
-                  </div>
-                  <div>
-                    <h3 className="text-xl font-bold text-slate-900 dark:text-white tracking-tight leading-none mb-2">{title}</h3>
-                    <div className="flex items-center gap-1.5">
-                      <span className={`text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full border ${!aut.catalogId ? 'bg-amber-100 dark:bg-amber-500/10 text-amber-600 dark:text-amber-400 border-amber-300 dark:border-amber-500/20' : aut.enabled ? 'bg-emerald-100 dark:bg-[#10B981]/10 text-emerald-600 dark:text-[#10B981] border-emerald-300 dark:border-[#10B981]/20' : 'bg-slate-100 dark:bg-white/5 text-slate-500 dark:text-[#888] border-slate-200 dark:border-transparent'}`}>
-                        {!aut.catalogId ? 'Coming soon' : aut.enabled ? 'Running' : 'Paused'}
-                      </span>
-                      <span className={`text-[10px] uppercase tracking-wider font-bold px-2 py-0.5 rounded-full border border-transparent ${catTheme.badge}`}>
-                        {aut.category}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-                
-                <button 
-                  onClick={(e) => { e.stopPropagation(); toggleAutomation(aut); }}
-                  disabled={!aut.catalogId}
-                  className={`relative inline-flex h-5 w-9 items-center rounded-full transition-colors focus:outline-none shrink-0 disabled:cursor-not-allowed ${aut.enabled ? 'bg-[color:var(--accent)] shadow-[0_0_8px_rgba(0,229,255,0.5)]' : 'bg-slate-300 dark:bg-white/10'}`}
-                >
-                  <span className={`inline-block h-3.5 w-3.5 transform rounded-full bg-white transition-transform ${aut.enabled ? 'translate-x-[18px]' : 'translate-x-[3px]'}`} />
-                </button>
-              </div>
-              
-              <p className="relative z-10 text-[15px] text-slate-500 dark:text-[#888] leading-relaxed flex-1 mb-5">
-                {aut.description}
-              </p>
-
-              {aut.enabled && aut.metrics && (
-                <div className="relative z-10 mb-5 grid grid-cols-2 gap-3 bg-slate-50/80 dark:bg-[#020617]/80 backdrop-blur-sm rounded-lg p-4 border border-slate-200 dark:border-white/5">
-                   <div>
-                     <div className="text-[11px] text-slate-500 dark:text-[#888] font-medium mb-1">{aut.metrics.label1}</div>
-                     <div className="text-sm text-slate-900 dark:text-white font-semibold">{aut.metrics.value1}</div>
-                   </div>
-                   <div>
-                     <div className="text-[11px] text-slate-500 dark:text-[#888] font-medium mb-1">{aut.metrics.label2}</div>
-                     <div className="text-sm text-emerald-600 dark:text-[#10B981] font-semibold">{aut.metrics.value2}</div>
-                   </div>
-                </div>
-              )}
-
-              <div className="relative z-10 flex items-center justify-between pt-5 border-t border-slate-200 dark:border-white/5 mt-auto">
-                <div className="text-[12px] font-medium text-slate-500 dark:text-[#888]">
-                  {aut.actions ? `${aut.actions.length} actions available` : 'Standard webhook'}
-                </div>
-                <div className="flex items-center gap-3">
-                  <button 
-                    onClick={(e) => { e.stopPropagation(); openSettings(aut); }}
-                    className="text-slate-400 dark:text-[#666] hover:text-slate-700 dark:hover:text-white transition-colors"
-                  >
-                    <Settings size={16} />
-                  </button>
-                  <div className="flex items-center gap-1 text-[13px] text-[color:var(--accent)] font-semibold opacity-0 group-hover:opacity-100 transition-opacity">
-                    Explore <ArrowRight size={14} />
-                  </div>
-                </div>
-              </div>
-            </motion.div>
-          )
-        })}
-      </div>
+              aut={aut}
+              index={idx}
+              onOpen={() => router.push(`/automations/${aut.id}`)}
+              onToggle={() => toggleAutomation(aut)}
+              onSettings={() => openSettings(aut)}
+            />
+          ))}
+        </div>
+      )}
 
       {isSettingsOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm">
@@ -528,7 +449,7 @@ export default function AutomationsPage() {
             
             <div className="p-6 flex-1 overflow-y-auto">
               <p className="text-sm text-slate-500 dark:text-[#888] mb-4">
-                Configure the settings for this automation. Must be valid JSON.
+                Advanced: edit this automation's settings as JSON. Most people never need this.
               </p>
               
               <textarea
@@ -579,7 +500,7 @@ function RuleBuilderModal({ isOpen, onClose }: { isOpen: boolean, onClose: () =>
           <div>
             <h3 className="font-semibold text-slate-900 dark:text-white flex items-center gap-2">
               <Workflow size={18} className="text-[color:var(--accent)]" /> 
-              Visual Automation Builder
+              Visual Automation Builder (preview)
             </h3>
             <p className="text-xs text-slate-500 dark:text-slate-400 mt-1">Define trigger and action sequences for your agent.</p>
           </div>
@@ -662,7 +583,7 @@ function RuleBuilderModal({ isOpen, onClose }: { isOpen: boolean, onClose: () =>
           </button>
           <button
             onClick={() => {
-              toast.success("Automation rule saved and deployed.");
+              toast.info("Custom rules aren't available yet. Nothing was saved.");
               onClose();
             }}
             className="px-4 py-2 rounded-lg text-sm font-medium bg-[color:var(--accent)] hover:opacity-90 text-slate-900 transition-all shadow-[0_0_15px_rgba(0,229,255,0.25)]"

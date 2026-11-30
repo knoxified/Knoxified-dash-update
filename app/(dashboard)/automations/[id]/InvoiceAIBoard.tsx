@@ -9,6 +9,8 @@ import {
 } from "@/lib/actions/invoice-actions";
 import { calcTotals, displayStatus, money, type InvoiceItem } from "@/lib/invoices";
 
+import { card, input, btnPrimary, btnGhost, lbl, TabBar } from "@/components/automation-ui";
+
 type Data = Awaited<ReturnType<typeof getInvoiceData>>;
 type Tab = "invoices" | "editor" | "clients" | "settings";
 type Draft = {
@@ -16,12 +18,6 @@ type Draft = {
   items: InvoiceItem[]; tax_rate: string; notes: string; source: "manual" | "ai";
 };
 
-const card = "bg-white dark:bg-[#0F172A] border border-slate-200 dark:border-white/5 rounded-xl p-4";
-const input = "w-full rounded-lg border border-slate-300 dark:border-white/10 bg-transparent px-3 py-2 text-sm text-slate-900 dark:text-white placeholder:text-slate-400";
-const btn = "rounded-lg px-3 py-2 text-sm font-medium transition-colors disabled:opacity-50";
-const btnPrimary = `${btn} bg-blue-600 text-white hover:bg-blue-500`;
-const btnGhost = `${btn} border border-slate-300 dark:border-white/10 text-slate-700 dark:text-slate-200 hover:bg-slate-100 dark:hover:bg-white/5`;
-const lbl = "block text-xs font-medium text-slate-500 dark:text-[#888] mb-1";
 
 const today = () => new Date().toISOString().slice(0, 10);
 const addDays = (d: number) => new Date(Date.now() + d * 86400000).toISOString().slice(0, 10);
@@ -83,13 +79,12 @@ export default function InvoiceAIBoard() {
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
-        {(["invoices", "editor", "clients", "settings"] as Tab[]).map((t) => (
-          <button key={t} className={tab === t ? btnPrimary : btnGhost}
-            onClick={() => { if (t === "editor") setSeed(null); setTab(t); }}>
-            {t === "editor" ? "New invoice" : t[0].toUpperCase() + t.slice(1)}
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center gap-3">
+        <TabBar
+          tabs={[{ id: "invoices", label: "Invoices" }, { id: "editor", label: "New invoice" }, { id: "clients", label: "Clients" }, { id: "settings", label: "Settings" }] as { id: Tab; label: string }[]}
+          value={tab}
+          onChange={(t) => { if (t === "editor") setSeed(null); setTab(t); }}
+        />
         {tab === "invoices" && <div className="ml-auto">{providerSelect}</div>}
       </div>
 
