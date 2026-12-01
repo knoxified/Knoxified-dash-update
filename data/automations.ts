@@ -37,6 +37,7 @@ export const AUTOMATION_CATALOG_KEYS: Record<string, string> = {
   docuflow: "doc_send",
   omnipulse: "sms_send",
   routemaster: "route_plan",
+  proofpulse: "review_request",
 };
 
 export const AUTOMATIONS: Automation[] = [
@@ -83,9 +84,9 @@ export const AUTOMATIONS: Automation[] = [
     formSchema: [ { key: "client_phone", label: "Client Phone", type: "text" }, { key: "appointment_time", label: "Appointment Time", type: "date" }, { key: "message_template", label: "Message Template", type: "select", options: ["Standard Reminder", "Urgent Reminder", "Follow-up"] } ], metrics: { label1: "Reminders Sent", value1: "410", label2: "No-Show Rate", value2: "1.2%" } },
   { id: "recallbot", name: "RecallBot 🔁", category: "Operations", description: "Brings patients back for their routine cleanings and overdue checkups with timed recall calls and texts.", enabled: false,
     formSchema: [ { key: "patient_phone", label: "Patient Phone", type: "text" }, { key: "last_visit", label: "Last Visit", type: "date" }, { key: "recall_type", label: "Recall Type", type: "select", options: ["6-Month Cleaning", "Overdue Checkup", "Treatment Follow-up"] } ] },
-  { id: "proofpulse", name: "ProofPulse ⭐", category: "Marketing", description: "Triggers review requests to satisfied customers automatically after successful transactions or services.", enabled: false,
+  { id: "proofpulse", name: "ProofPulse ⭐", category: "Marketing", description: "Asks every customer for an honest review a day or two after their appointment, and alerts you to unhappy customers so you can make it right.", enabled: false,
     formSchema: [ { key: "customer_email", label: "Customer Email", type: "text" }, { key: "transaction_id", label: "Transaction ID", type: "text" }, { key: "service_type", label: "Service Type", type: "text" } ], metrics: { label1: "Requests Sent", value1: "156", label2: "Reviews Captured", value2: "34" } },
-  { id: "routemaster", name: "RouteMaster 🗺️", category: "Operations", description: "Optimizes field service and delivery routes based on location, traffic, and schedule.", enabled: false,
+  { id: "routemaster", name: "RouteMaster 🗺️", category: "Operations", description: "Plans the best driving order for your stops. Your voice agent collects the addresses on the call, or you plan routes from the dashboard.", enabled: false,
     formSchema: [ { key: "start_address", label: "Start Address", type: "text" }, { key: "stops", label: "Number of Stops", type: "number" }, { key: "priority", label: "Priority", type: "select", options: ["Standard", "Express", "Overnight"] } ] },
   { id: "statusync", name: "StatuSync 🚚", category: "Operations", description: "Keeps clients informed with automated 'on-the-way' notifications and live ETAs.", enabled: false,
     formSchema: [ { key: "order_id", label: "Order ID", type: "text" }, { key: "status", label: "New Status", type: "select", options: ["Processing", "Dispatched", "Arriving", "Delivered"] } ] },

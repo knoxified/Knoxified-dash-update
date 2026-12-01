@@ -15,6 +15,7 @@ import InvoiceAIBoard from "./InvoiceAIBoard";
 import DocuFlowBoard from "./DocuFlowBoard";
 import OmniPulseBoard from "./OmniPulseBoard";
 import RouteMasterBoard from "./RouteMasterBoard";
+import ProofPulseBoard from "./ProofPulseBoard";
 export default function AutomationDetailsPage() {
   const params = useParams();
   const router = useRouter();
@@ -78,6 +79,8 @@ export default function AutomationDetailsPage() {
         <OmniPulseBoard />
       ) : id === "routemaster" ? (
         <RouteMasterBoard />
+      ) : id === "proofpulse" ? (
+        <ProofPulseBoard />
       ) : (
         <GenericAutomationBoard automation={automation} />
       )}
