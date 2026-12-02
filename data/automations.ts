@@ -25,14 +25,13 @@ export interface Automation {
 // Only automations with a real n8n workflow behind them belong here --
 // anything not listed has no live backend yet, and the UI shows
 // "Coming soon" for it rather than attempting to enable it.
-// AppointMate covers two catalog rows (appointment_booking + check_availability)
-// but only the booking row is used here as the single toggle/slot-cost
-// representative, since it's one feature with one on/off switch in the dashboard.
+// AppointMate is one n8n automation with several catalog rows (one per action, each with its own
+// charge). The `appointmate` row carries the single on/off switch and slot, see lib/appointmate.ts.
 export const AUTOMATION_CATALOG_KEYS: Record<string, string> = {
   leadreach: "lead_reach_search",
   mailcraft: "mailcraft_sequence",
   followflow: "email_sequence_send",
-  appointmate: "appointment_booking",
+  appointmate: "appointmate",
   invoiceai: "invoice_send",
   docuflow: "doc_send",
   omnipulse: "sms_send",

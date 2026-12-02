@@ -6,6 +6,7 @@ import { Search, Settings, X, Plus, Workflow, ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { getMyPlanAccess } from "@/lib/actions/plan-actions";
+import { syncAfterAutomationToggle } from "@/lib/actions/system-automation-actions";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { AUTOMATIONS, AUTOMATION_CATALOG_KEYS } from "@/data/automations";
@@ -78,7 +79,7 @@ export default function AutomationsPage() {
         // toggle handler treats as "Coming soon".
         const merged = AUTOMATIONS.map(aut => {
           const catalogKey = AUTOMATION_CATALOG_KEYS[aut.id];
-          const catalog = (catalogKey ? catalogByKey.get(catalogKey) : null) || catalogByName.get(aut.id) || null;
+          const catalog = (catalogKey ? catalogByKey.get(catalogKey) : null) || (aut.id === "appointmate" ? catalogByKey.get("appointment_booking") : null) || catalogByName.get(aut.id) || null;
           const ua = catalog ? userAutomationsMap.get(catalog.id) : null;
           return {
             ...aut,
@@ -234,6 +235,9 @@ export default function AutomationsPage() {
           prev.map(a => a.id === aut.id ? { ...a, user_automation_id: data.id } : a)
         );
       }
+      // Keep Systems in step with this switch (and AppointMate's rows as one).
+      const syncKey = aut.id === "appointmate" ? "appointmate" : AUTOMATION_CATALOG_KEYS[aut.id];
+      if (syncKey) syncAfterAutomationToggle(syncKey).catch(() => {});
       toast.success(`${aut.name} ${newEnabled ? 'enabled' : 'disabled'}`);
     } catch (err: any) {
       console.error("Error toggling automation:", err);
