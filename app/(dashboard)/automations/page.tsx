@@ -5,6 +5,7 @@ import { EmptyState, btnGhost } from "@/components/automation-ui";
 import { Search, Settings, X, Plus, Workflow, ArrowRight } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
+import { getMyPlanAccess } from "@/lib/actions/plan-actions";
 import { createClient } from "@/lib/supabase/client";
 import { toast } from "sonner";
 import { AUTOMATIONS, AUTOMATION_CATALOG_KEYS } from "@/data/automations";
@@ -41,10 +42,10 @@ export default function AutomationsPage() {
         let catalogByKey = new Map();
         let catalogByName = new Map();
         if (user) {
-          const [userAutosRes, catalogRes, userPlanRes] = await Promise.all([
+          const [userAutosRes, catalogRes, planAccess] = await Promise.all([
             supabase.from('user_automations').select('*').eq('user_id', user.id),
             supabase.from('automation_catalog').select('id, key, name, slot_required, trial_eligible, is_active').eq('is_active', true),
-            supabase.from('users').select('plans(name, price, limit_active_automations)').eq('id', user.id).single(),
+            getMyPlanAccess().catch(() => null),
           ]);
 
           if (userAutosRes.error) {
@@ -62,14 +63,15 @@ export default function AutomationsPage() {
             catalogRes.data.forEach((c: any) => { if (c.name) catalogByName.set(String(c.name).toLowerCase().replace(/[^a-z0-9]/g, ''), c); });
           }
 
-          const plan = (userPlanRes.data as any)?.plans;
-          if (isMounted && plan) {
-            setPlanLimit(plan.limit_active_automations ?? 1);
-            setPlanName(plan.name || "");
-            setIsPaid(Number(plan.price) > 0);
+          if (isMounted && planAccess) {
+            setPlanLimit(planAccess.limit);
+            setPlanName(planAccess.name);
+            setIsPaid(planAccess.paid);
+          } else if (isMounted) {
+            console.error("Could not load plan access; treating the account as not paid until it loads.");
           }
         }
-        
+
         // Merge hardcoded automations with real catalog data + user state.
         // Only automations listed in AUTOMATION_CATALOG_KEYS have a real,
         // live backend -- everything else stays catalogId: null, which the
