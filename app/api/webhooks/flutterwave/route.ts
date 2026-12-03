@@ -182,6 +182,12 @@ export async function POST(request: Request) {
     console.error("Failed to update user plan from webhook:", updateError);
   }
 
+  // Paying again ends any expiry. Kept separate so it can never block the plan change above.
+  if (!updateError) {
+    const { error: clearErr } = await supabaseAdmin.from("users").update({ plan_expired_at: null, expired_plan_id: null }).eq("id", userId);
+    if (clearErr && !/plan_expired_at|expired_plan_id/.test(clearErr.message || "")) console.error("Failed to clear plan expiry:", clearErr);
+  }
+
   // The offer is single-use: record the claim once (a retried webhook won't overwrite it).
   if (usedOffer) {
     const { data: claimed } = await supabaseAdmin

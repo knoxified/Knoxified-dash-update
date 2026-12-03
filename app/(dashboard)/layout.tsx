@@ -8,7 +8,8 @@ import { DashboardTour } from '@/components/DashboardTour';
 import { DiscountOfferBanner } from '@/components/DiscountOfferBanner';
 import { SupportChat } from '@/components/SupportChat';
 import { createClient } from '@/lib/supabase/server';
-import { Lock } from 'lucide-react';
+import { Lock, AlertTriangle } from 'lucide-react';
+import { planState, fmtDate } from '@/lib/plan-status';
 import Link from 'next/link';
 
 export default async function DashboardLayout({
@@ -19,6 +20,8 @@ export default async function DashboardLayout({
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   let isLocked = false;
+  let state: ReturnType<typeof planState> = { state: 'active' };
+  let expiredPlanName = '';
   if (user) {
     const { data: userRow } = await supabase
       .from('users')
@@ -26,6 +29,16 @@ export default async function DashboardLayout({
       .eq('id', user.id)
       .maybeSingle();
     isLocked = Boolean(userRow?.credits_locked);
+
+    // Separate query so a missing column can never hide the lock banner above.
+    const { data: exp } = await supabase.from('users').select('billing_period_end, plan_expired_at, expired_plan_id').eq('id', user.id).maybeSingle();
+    if (exp) {
+      state = planState(exp.billing_period_end, exp.plan_expired_at);
+      if (exp.expired_plan_id) {
+        const { data: ep } = await supabase.from('plans').select('name').eq('id', exp.expired_plan_id).maybeSingle();
+        expiredPlanName = ep?.name || '';
+      }
+    }
   }
 
   return (
@@ -45,6 +58,24 @@ export default async function DashboardLayout({
               <Link href="/billing" className="font-semibold underline underline-offset-2 hover:opacity-80">
                 Upgrade to unlock
               </Link>
+            </p>
+          </div>
+        )}
+        {state.state === 'grace' && (
+          <div className="bg-amber-500/10 border-b border-amber-500/20 px-5 md:px-8 py-2.5 flex items-center justify-center gap-2 text-center">
+            <AlertTriangle size={14} className="text-amber-600 dark:text-amber-400 shrink-0" />
+            <p className="text-[13px] text-amber-700 dark:text-amber-300">
+              Payment not received. Your plan ended on {fmtDate(state.endedOn)}. Renew by {fmtDate(state.graceEndsOn)} to keep everything running.{' '}
+              <Link href="/billing" className="font-semibold underline underline-offset-2 hover:opacity-80">Renew now</Link>
+            </p>
+          </div>
+        )}
+        {state.state === 'expired' && (
+          <div className="bg-red-500/10 border-b border-red-500/20 px-5 md:px-8 py-2.5 flex items-center justify-center gap-2 text-center">
+            <AlertTriangle size={14} className="text-red-600 dark:text-red-400 shrink-0" />
+            <p className="text-[13px] text-red-700 dark:text-red-300">
+              Your {expiredPlanName || 'paid'} plan expired{state.endedOn ? ` on ${fmtDate(state.endedOn)}` : ''}. Calls and automations are paused, and your data is kept.{' '}
+              <Link href="/billing" className="font-semibold underline underline-offset-2 hover:opacity-80">Renew to restore it</Link>
             </p>
           </div>
         )}
