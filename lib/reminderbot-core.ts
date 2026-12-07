@@ -19,7 +19,7 @@ const RECALL_PER_USER_PER_RUN = 15;
 const HOUR = 3600000;
 const DAY = 86400000;
 
-type Kind = "reminderbot" | "recallbot";
+type Kind = string;
 type Catalog = { id: string; credit_cost: number };
 
 // The catalog rows were created by hand, so match on key or name instead of assuming one exact key.

@@ -56,7 +56,7 @@ export const AUTOMATIONS: Automation[] = [
   { id: "docuflow", name: "DocuFlow 📄", category: "Admin", description: "Auto-generates contracts, proposals, and reports from CRM data instantly.", enabled: false,
     formSchema: [ { key: "crm_record_id", label: "CRM Record ID", type: "text" }, { key: "template_type", label: "Template Type", type: "select", options: ["Contract", "Proposal", "Report"] } ], metrics: { label1: "Docs Generated", value1: "42", label2: "Errors Prevented", value2: "11" } },
   { id: "signsync", name: "SignSync 🖋️", category: "Admin", description: "Manages the entire e-signature lifecycle, from sending to follow-ups and final storage.", enabled: false,
-    formSchema: [ { key: "document_id", label: "Document ID", type: "text" }, { key: "signer_email", label: "Signer Email", type: "text" } ], metrics: { label1: "Signatures", value1: "18", label2: "Turnaround Time", value2: "-45%" } },
+    formSchema: [ { key: "document_id", label: "Document ID", type: "text" }, { key: "signer_email", label: "Signer Email", type: "text" } ] },
   {
     id: "appointmate", name: "AppointMate 📅", category: "Operations",
     description: "Automates calendar availability, booking, and buffer time allocation to eliminate email ping-pong.",

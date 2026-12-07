@@ -26,6 +26,7 @@ export default function DocuFlowBoard() {
   const [tab, setTab] = useState<Tab>("documents");
   const [busy, setBusy] = useState<string | null>(null);
   const [provider, setProvider] = useState("");
+  const [wantSign, setWantSign] = useState(false);
   const [seed, setSeed] = useState<DocSeed | null>(null);
 
   const load = useCallback(async () => {
@@ -48,6 +49,13 @@ export default function DocuFlowBoard() {
     </select>
   ) : null;
 
+  const signToggle = data.signsyncReady ? (
+    <label className="flex items-center gap-2 text-sm text-slate-600 dark:text-slate-300">
+      <input type="checkbox" checked={wantSign} onChange={(e) => setWantSign(e.target.checked)} /> Ask for a signature
+    </label>
+  ) : null;
+  const providerSelectWithSign = (providerSelect || signToggle) ? <div className="flex flex-wrap items-center gap-3">{signToggle}{providerSelect}</div> : null;
+
   return (
     <div className="space-y-4">
       {!data.catalogReady && <div className={`${card} text-sm`}>DocuFlow isn't available on your account yet.</div>}
@@ -67,7 +75,7 @@ export default function DocuFlowBoard() {
           value={tab}
           onChange={(t) => { if (t === "new") setSeed(null); setTab(t); }}
         />
-        {tab === "documents" && <div className="ml-auto">{providerSelect}</div>}
+        {tab === "documents" && <div className="ml-auto">{providerSelectWithSign}</div>}
       </div>
 
       {tab === "documents" && (
@@ -82,6 +90,12 @@ export default function DocuFlowBoard() {
                     <span className="font-medium text-slate-900 dark:text-white truncate">{d.title}</span>
                     <span className={`rounded-full px-2 py-0.5 text-xs font-medium uppercase ${STATUS_STYLE[d.status]}`}>{d.status}</span>
                     {d.viewed_at && d.status === "sent" && <span className="text-xs text-slate-500">viewed</span>}
+                    {d.signature_required && (() => {
+                      const sg = data.signatures.find((x: any) => x.document_id === d.id);
+                      if (sg) return <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300">signed by {sg.signer_name}</span>;
+                      const exp = d.sign_expires_at && Date.parse(d.sign_expires_at) < Date.now();
+                      return <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/20 dark:text-amber-300">{exp ? "signature link expired" : "awaiting signature"}</span>;
+                    })()}
                   </div>
                   <p className="text-sm text-slate-500 dark:text-[#888] truncate">{d.recipient_name || "No recipient"}{d.recipient_email ? ` · ${d.recipient_email}` : ""}</p>
                 </div>
@@ -89,11 +103,11 @@ export default function DocuFlowBoard() {
                   {d.status === "draft" && (
                     <>
                       <button className={btnGhost} onClick={() => { setSeed({ id: d.id, title: d.title, body: d.body, kind: d.kind, recipient_name: d.recipient_name || "", recipient_email: d.recipient_email || "", template_id: "", client_id: "", lead_id: "" }); setTab("new"); }}>Edit</button>
-                      <button className={btnPrimary} disabled={busy === d.id} onClick={() => act(d.id, () => sendDocument(d.id, provider || undefined), "Document sent.")}>{busy === d.id ? "Sending…" : "Send"}</button>
+                      <button className={btnPrimary} disabled={busy === d.id} onClick={() => act(d.id, () => sendDocument(d.id, provider || undefined, data.signsyncReady && wantSign), "Document sent.")}>{busy === d.id ? "Sending…" : "Send"}</button>
                       <button className={btnGhost} onClick={() => confirm("Delete this draft?") && act(d.id, () => deleteDraftDocument(d.id), "Draft deleted.")}>Delete</button>
                     </>
                   )}
-                  {d.status === "sent" && (
+                  {d.status === "sent" && !data.signatures.some((x: any) => x.document_id === d.id) && (
                     <>
                       <button className={btnGhost} disabled={busy === d.id} onClick={() => act(d.id, () => sendDocument(d.id, provider || undefined), "Document resent.")}>{busy === d.id ? "Sending…" : "Resend"}</button>
                       <button className={btnGhost} onClick={() => confirm("Void this document?") && act(d.id, () => voidDocument(d.id), "Document voided.")}>Void</button>
@@ -109,12 +123,12 @@ export default function DocuFlowBoard() {
 
       {tab === "new" && (
         <NewDocument
-          key={seed?.id || "new"} data={data} seed={seed} providerSelect={providerSelect}
+          key={seed?.id || "new"} data={data} seed={seed} providerSelect={providerSelectWithSign}
           onDone={async (sendId: string | null) => {
             await load(); setTab("documents");
             if (sendId) {
               setBusy(sendId);
-              const r = await sendDocument(sendId, provider || undefined);
+              const r = await sendDocument(sendId, provider || undefined, data.signsyncReady && wantSign);
               setBusy(null);
               if (r.ok) toast.success("Document sent."); else toast.error(r.error + " It's saved as a draft.");
               await load();
