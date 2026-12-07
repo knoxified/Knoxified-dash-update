@@ -16,6 +16,7 @@ import DocuFlowBoard from "./DocuFlowBoard";
 import OmniPulseBoard from "./OmniPulseBoard";
 import RouteMasterBoard from "./RouteMasterBoard";
 import ProofPulseBoard from "./ProofPulseBoard";
+import ReminderBotBoard from "./ReminderBotBoard";
 export default function AutomationDetailsPage() {
   const params = useParams();
   const router = useRouter();
@@ -81,6 +82,10 @@ export default function AutomationDetailsPage() {
         <RouteMasterBoard />
       ) : id === "proofpulse" ? (
         <ProofPulseBoard />
+      ) : id === "reminderbot" ? (
+        <ReminderBotBoard mode="reminder" />
+      ) : id === "recallbot" ? (
+        <ReminderBotBoard mode="recall" />
       ) : (
         <GenericAutomationBoard automation={automation} />
       )}

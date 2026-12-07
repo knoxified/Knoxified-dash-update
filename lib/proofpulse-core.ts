@@ -25,13 +25,13 @@ export type SendResult = { ok: true; id: string; channel: "sms" | "email"; link:
 
 const skip = (skipped: string): SendResult => ({ ok: false, skipped });
 
-async function connectedMailProvider(userId: string): Promise<MailProvider | null> {
+export async function connectedMailProvider(userId: string): Promise<MailProvider | null> {
   const { data } = await supabaseAdmin.from("oauth_connections").select("provider, status").eq("user_id", userId).in("provider", MAIL_PROVIDERS);
   const hit = (data || []).find((c: any) => !c.status || c.status === "active");
   return (hit?.provider as MailProvider) || null;
 }
 
-async function businessName(userId: string): Promise<string> {
+export async function businessName(userId: string): Promise<string> {
   const [{ data: cfg }, { data: prof }] = await Promise.all([
     supabaseAdmin.from("agent_configs").select("organization_name").eq("user_id", userId).maybeSingle(),
     supabaseAdmin.from("user_profiles").select("organization_name").eq("user_id", userId).maybeSingle(),
@@ -150,7 +150,7 @@ export async function alertOwner(userId: string, subject: string, body: string):
   }
 }
 
-function localHour(tz: string): number {
+export function localHour(tz: string): number {
   try {
     return Number(new Intl.DateTimeFormat("en-US", { hour: "numeric", hour12: false, timeZone: tz }).format(new Date())) % 24;
   } catch { return new Date().getUTCHours(); }

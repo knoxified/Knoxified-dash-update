@@ -1,5 +1,6 @@
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { smsInboundUrl } from "@/lib/telephony/signalwire";
+import { handleReminderReply } from "@/lib/reminderbot-core";
 
 export const dynamic = "force-dynamic";
 
@@ -44,6 +45,10 @@ export async function POST(req: Request) {
   await supabaseAdmin.from("sms_messages").insert({
     user_id: num.user_id, direction: "inbound", from_number: from, to_number: to, body: body.slice(0, 1000), status: "received", received_at: new Date().toISOString(),
   });
+
+  // 1 / yes confirms a reminder, 2 / no flags it for the owner. Only acts when this number was actually sent a reminder.
+  const reminderReply = await handleReminderReply(num.user_id, from, body).catch((e) => { console.error("reminder reply failed:", e); return null; });
+  if (reminderReply) return xml(reminderReply);
 
   if (STOP_RE.test(body)) {
     await supabaseAdmin.from("sms_optouts").upsert({ user_id: num.user_id, phone: from }, { onConflict: "user_id,phone", ignoreDuplicates: true });

@@ -80,7 +80,7 @@ export const AUTOMATIONS: Automation[] = [
     metrics: { label1: "Appts Booked", value1: "89", label2: "Conflicts Avoided", value2: "12" }
   },
   { id: "reminderbot", name: "ReminderBot ⏰", category: "Operations", description: "Reduces no-shows by sending timed SMS and email reminders to scheduled clients.", enabled: false,
-    formSchema: [ { key: "client_phone", label: "Client Phone", type: "text" }, { key: "appointment_time", label: "Appointment Time", type: "date" }, { key: "message_template", label: "Message Template", type: "select", options: ["Standard Reminder", "Urgent Reminder", "Follow-up"] } ], metrics: { label1: "Reminders Sent", value1: "410", label2: "No-Show Rate", value2: "1.2%" } },
+    formSchema: [ { key: "client_phone", label: "Client Phone", type: "text" }, { key: "appointment_time", label: "Appointment Time", type: "date" }, { key: "message_template", label: "Message Template", type: "select", options: ["Standard Reminder", "Urgent Reminder", "Follow-up"] } ] },
   { id: "recallbot", name: "RecallBot 🔁", category: "Operations", description: "Brings patients back for their routine cleanings and overdue checkups with timed recall calls and texts.", enabled: false,
     formSchema: [ { key: "patient_phone", label: "Patient Phone", type: "text" }, { key: "last_visit", label: "Last Visit", type: "date" }, { key: "recall_type", label: "Recall Type", type: "select", options: ["6-Month Cleaning", "Overdue Checkup", "Treatment Follow-up"] } ] },
   { id: "proofpulse", name: "ProofPulse ⭐", category: "Marketing", description: "Asks every customer for an honest review a day or two after their appointment, and alerts you to unhappy customers so you can make it right.", enabled: false,
