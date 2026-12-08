@@ -38,6 +38,10 @@ export const AUTOMATION_CATALOG_KEYS: Record<string, string> = {
   routemaster: "route_plan",
   proofpulse: "review_request",
   casesync: "casesync",
+  maintainbot: "maintainbot",
+  leasesync: "leasesync",
+  estimate: "estimate",
+  statusync: "statusync",
 };
 
 export const AUTOMATIONS: Automation[] = [
@@ -88,7 +92,7 @@ export const AUTOMATIONS: Automation[] = [
     formSchema: [ { key: "customer_email", label: "Customer Email", type: "text" }, { key: "transaction_id", label: "Transaction ID", type: "text" }, { key: "service_type", label: "Service Type", type: "text" } ], metrics: { label1: "Requests Sent", value1: "156", label2: "Reviews Captured", value2: "34" } },
   { id: "routemaster", name: "RouteMaster 🗺️", category: "Operations", description: "Plans the best driving order for your stops. Your voice agent collects the addresses on the call, or you plan routes from the dashboard.", enabled: false,
     formSchema: [ { key: "start_address", label: "Start Address", type: "text" }, { key: "stops", label: "Number of Stops", type: "number" }, { key: "priority", label: "Priority", type: "select", options: ["Standard", "Express", "Overnight"] } ] },
-  { id: "statusync", name: "StatuSync 🚚", category: "Operations", description: "Keeps clients informed with automated 'on-the-way' notifications and live ETAs.", enabled: false,
+  { id: "statusync", name: "StatuSync 🚚", category: "Operations", description: "Keeps clients informed with automated 'on-the-way' texts, a live status page and your estimated arrival time.", enabled: false,
     formSchema: [ { key: "order_id", label: "Order ID", type: "text" }, { key: "status", label: "New Status", type: "select", options: ["Processing", "Dispatched", "Arriving", "Delivered"] } ] },
   { id: "claimbot", name: "ClaimBot 🛡️", category: "Finance", description: "Automatically extracts and structures data from forms and images to accelerate processing.", enabled: false,
     formSchema: [ { key: "claim_id", label: "Claim ID", type: "text" }, { key: "document_url", label: "Document URL", type: "text" } ] },

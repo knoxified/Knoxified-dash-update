@@ -19,6 +19,10 @@ import ProofPulseBoard from "./ProofPulseBoard";
 import ReminderBotBoard from "./ReminderBotBoard";
 import SignSyncBoard from "./SignSyncBoard";
 import CaseSyncBoard from "./CaseSyncBoard";
+import MaintainBotBoard from "./MaintainBotBoard";
+import LeaseSyncBoard from "./LeaseSyncBoard";
+import EstiMateBoard from "./EstiMateBoard";
+import StatuSyncBoard from "./StatuSyncBoard";
 export default function AutomationDetailsPage() {
   const params = useParams();
   const router = useRouter();
@@ -92,6 +96,14 @@ export default function AutomationDetailsPage() {
         <SignSyncBoard />
       ) : id === "casesync" ? (
         <CaseSyncBoard />
+      ) : id === "maintainbot" ? (
+        <MaintainBotBoard />
+      ) : id === "leasesync" ? (
+        <LeaseSyncBoard />
+      ) : id === "estimate" ? (
+        <EstiMateBoard />
+      ) : id === "statusync" ? (
+        <StatuSyncBoard />
       ) : (
         <GenericAutomationBoard automation={automation} />
       )}

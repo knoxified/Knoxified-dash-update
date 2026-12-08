@@ -1,6 +1,7 @@
 import { supabaseAdmin } from "@/lib/supabase/server";
 import { smsInboundUrl } from "@/lib/telephony/signalwire";
 import { handleReminderReply } from "@/lib/reminderbot-core";
+import { handleLeaseReply } from "@/lib/leasesync-core";
 
 export const dynamic = "force-dynamic";
 
@@ -45,6 +46,10 @@ export async function POST(req: Request) {
   await supabaseAdmin.from("sms_messages").insert({
     user_id: num.user_id, direction: "inbound", from_number: from, to_number: to, body: body.slice(0, 1000), status: "received", received_at: new Date().toISOString(),
   });
+
+  // Lease replies first: 1 / yes = renewing, 2 / no = not renewing. Only when the last text this number got was a lease message.
+  const leaseReply = await handleLeaseReply(num.user_id, from, body).catch((e) => { console.error("lease reply failed:", e); return null; });
+  if (leaseReply) return xml(leaseReply);
 
   // 1 / yes confirms a reminder, 2 / no flags it for the owner. Only acts when this number was actually sent a reminder.
   const reminderReply = await handleReminderReply(num.user_id, from, body).catch((e) => { console.error("reminder reply failed:", e); return null; });
