@@ -37,6 +37,7 @@ export const AUTOMATION_CATALOG_KEYS: Record<string, string> = {
   omnipulse: "sms_send",
   routemaster: "route_plan",
   proofpulse: "review_request",
+  casesync: "casesync",
 };
 
 export const AUTOMATIONS: Automation[] = [
@@ -107,8 +108,7 @@ export const AUTOMATIONS: Automation[] = [
     formSchema: [ { key: "client_id", label: "Client ID", type: "text" }, { key: "project_id", label: "Project ID", type: "text" }, { key: "amount", label: "Amount", type: "number" } ] },
   { id: "fraudshield", name: "FraudShield 🛑", category: "Finance", description: "Monitors e-commerce transactions and flags highly suspicious orders for manual review.", enabled: false,
     formSchema: [ { key: "transaction_id", label: "Transaction ID", type: "text" }, { key: "amount", label: "Amount", type: "number" }, { key: "ip_address", label: "IP Address", type: "text" } ], metrics: { label1: "Orders Scanned", value1: "8.4k", label2: "Flags Raised", value2: "12" } },
-  { id: "casesync", name: "CaseSync ⚖️", category: "Legal", description: "Organizes new legal inquiries by your firm's criteria before they reach attorneys, gathering initial case facts.", enabled: false,
-    formSchema: [ { key: "case_type", label: "Case Type", type: "select", options: ["Personal Injury", "Family Law", "Corporate", "Other"] }, { key: "inquiry_details", label: "Inquiry Details", type: "textarea" } ], metrics: { label1: "Cases Screened", value1: "42", label2: "Hours Saved", value2: "18h" } },
+  { id: "casesync", name: "CaseSync ⚖️", category: "Legal", description: "Organizes new legal inquiries by your firm's criteria before they reach attorneys, gathering initial case facts.", enabled: false },
   { id: "cartrevive", name: "CartRevive 🛒", category: "Sales", description: "Sends customer-authorized cart reminders on SMS and WhatsApp with approved recovery offers.", enabled: false,
     formSchema: [ { key: "cart_id", label: "Cart ID", type: "text" }, { key: "customer_phone", label: "Customer Phone", type: "text" }, { key: "discount_code", label: "Discount Code", type: "text" } ], metrics: { label1: "Carts Abandoned", value1: "156", label2: "Recovered", value2: "34" } },
   { id: "returnbot", name: "ReturnBot 📦", category: "Support", description: "Automates the entire RMA and return processing lifecycle to reduce operational costs.", enabled: false,

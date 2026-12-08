@@ -18,6 +18,7 @@ import RouteMasterBoard from "./RouteMasterBoard";
 import ProofPulseBoard from "./ProofPulseBoard";
 import ReminderBotBoard from "./ReminderBotBoard";
 import SignSyncBoard from "./SignSyncBoard";
+import CaseSyncBoard from "./CaseSyncBoard";
 export default function AutomationDetailsPage() {
   const params = useParams();
   const router = useRouter();
@@ -89,6 +90,8 @@ export default function AutomationDetailsPage() {
         <ReminderBotBoard mode="recall" />
       ) : id === "signsync" ? (
         <SignSyncBoard />
+      ) : id === "casesync" ? (
+        <CaseSyncBoard />
       ) : (
         <GenericAutomationBoard automation={automation} />
       )}
