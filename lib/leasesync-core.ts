@@ -5,7 +5,7 @@ import { normalizePhone } from "@/lib/omnipulse";
 import { businessName, connectedMailProvider, localHour } from "@/lib/proofpulse-core";
 import { chargeRun, hasCredits, notifyOwner, sendFromAccount } from "@/lib/system-automation";
 import { isPaidUser } from "@/lib/plan-access";
-import { DEFAULT_DAYS, DEFAULT_EMAIL_BODY, DEFAULT_EMAIL_SUBJECT, DEFAULT_SMS, LS_KEY, daysUntil, fill } from "@/lib/leasesync";
+import { DEFAULT_DAYS, DEFAULT_EMAIL_BODY, DEFAULT_EMAIL_SUBJECT, DEFAULT_SMS, LS_KEY, daysUntil, fill, leasesFromCsv, sheetCsvUrl, sourceKey, type LeaseRow } from "@/lib/leasesync";
 
 // Runs on the cron (hourly). For every account with LeaseSync on, it sends the next due lease message by text, or email if there is no phone.
 export async function runDueLeases(): Promise<{ users: number; sent: number; skipped: Record<string, number> }> {
@@ -20,10 +20,12 @@ export async function runDueLeases(): Promise<{ users: number; sent: number; ski
   for (const userId of users) {
     try {
       if (!(await isPaidUser(userId))) { bump("not_paid"); continue; }
+      const { data: s } = await supabaseAdmin.from("leasesync_settings").select("*").eq("user_id", userId).maybeSingle();
+      // The landlord's own sheet is the source of truth: re-read it every few hours so nobody has to type anything in.
+      if (s?.sheet_url && (!s.sheet_synced_at || Date.now() - Date.parse(s.sheet_synced_at) > 6 * 3600000)) await syncLeaseSheet(userId, s.sheet_url).catch(() => {});
       const { data: cfg } = await supabaseAdmin.from("agent_configs").select("timezone").eq("user_id", userId).maybeSingle();
       const hr = localHour(cfg?.timezone || "UTC");
       if (hr < 9 || hr >= 19) { bump("quiet_hours"); continue; }
-      const { data: s } = await supabaseAdmin.from("leasesync_settings").select("*").eq("user_id", userId).maybeSingle();
       const days: number[] = Array.isArray(s?.days) && s!.days.length ? s!.days : DEFAULT_DAYS;
       const maxDay = Math.max(...days);
       const horizon = new Date(Date.now() + (maxDay + 1) * 86400000).toISOString().slice(0, 10);
@@ -85,4 +87,86 @@ export async function handleLeaseReply(userId: string, from: string, body: strin
     subject: `${lease.tenant_name} ${word}`, body: `${lease.tenant_name} (${lease.unit || "unit"}) replied "${body.trim().slice(0, 80)}" to the lease message. Lease ends ${lease.lease_end}.`,
   }, { sms: !yes });
   return yes ? "Thank you! We will be in touch about your renewal." : "Thank you for letting us know. We will be in touch about the move-out.";
+}
+
+
+// Adds new leases and updates known ones (same tenant + unit). A changed end date means a new term, so reminders start over.
+export async function upsertLeases(userId: string, rows: LeaseRow[]): Promise<{ added: number; updated: number }> {
+  let added = 0, updated = 0;
+  const withKey = rows.map((r) => ({ r, key: sourceKey(r.tenant_name, r.unit) }));
+  const seen = new Set<string>();
+  const uniq = withKey.filter((x) => (seen.has(x.key) ? false : (seen.add(x.key), true)));
+  const existing = new Map<string, { id: string; lease_end: string }>();
+  for (let i = 0; i < uniq.length; i += 150) {
+    const { data } = await supabaseAdmin.from("leasesync_leases").select("id, source_key, lease_end").eq("user_id", userId).in("source_key", uniq.slice(i, i + 150).map((x) => x.key));
+    for (const e of data || []) existing.set((e as any).source_key, { id: (e as any).id, lease_end: (e as any).lease_end });
+  }
+  const fresh: Record<string, unknown>[] = [];
+  const clean = (r: LeaseRow) => ({
+    phone: r.phone ? normalizePhone(r.phone) : null,
+    email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email) ? r.email.toLowerCase() : null,
+  });
+  for (const { r, key } of uniq) {
+    const have = existing.get(key);
+    const c = clean(r);
+    if (!have) { fresh.push({ user_id: userId, tenant_name: r.tenant_name, source_key: key, unit: r.unit || null, lease_end: r.lease_end, ...c }); continue; }
+    const patch: Record<string, unknown> = { updated_at: new Date().toISOString() };
+    if (c.phone) patch.phone = c.phone;
+    if (c.email) patch.email = c.email;
+    if (have.lease_end !== r.lease_end) Object.assign(patch, { lease_end: r.lease_end, sent_stages: [], status: "active", reply: null, replied_at: null, last_sent_at: null });
+    await supabaseAdmin.from("leasesync_leases").update(patch).eq("id", have.id);
+    updated++;
+  }
+  if (fresh.length) {
+    const { count } = await supabaseAdmin.from("leasesync_leases").select("id", { count: "exact", head: true }).eq("user_id", userId);
+    const room = Math.max(0, 2000 - (count ?? 0));
+    const batch = fresh.slice(0, room);
+    if (batch.length) { const { error } = await supabaseAdmin.from("leasesync_leases").insert(batch); if (!error) added = batch.length; }
+  }
+  return { added, updated };
+}
+
+async function fetchGoogleCsv(url: string): Promise<string> {
+  let cur = url;
+  for (let hop = 0; hop < 4; hop++) {
+    const u = new URL(cur);
+    if (u.protocol !== "https:" || !(u.hostname === "docs.google.com" || u.hostname.endsWith(".googleusercontent.com"))) throw new Error("private");
+    const res = await fetch(cur, { redirect: "manual", signal: AbortSignal.timeout(15000), headers: { "User-Agent": "Knoxified-LeaseSync" } });
+    if (res.status >= 300 && res.status < 400) {
+      const loc = res.headers.get("location");
+      if (!loc) throw new Error("redirect");
+      cur = new URL(loc, cur).toString();
+      continue;
+    }
+    if (!res.ok) throw new Error(res.status === 401 || res.status === 403 || res.status === 404 ? "private" : `status ${res.status}`);
+    if (!/csv|text\/plain/i.test(res.headers.get("content-type") || "")) throw new Error("not_csv");
+    const text = await res.text();
+    if (text.length > 1_000_000) throw new Error("too_big");
+    return text;
+  }
+  throw new Error("redirect");
+}
+
+const SHEET_ERRORS: Record<string, string> = {
+  private: "Couldn't open the sheet. Share it as \"Anyone with the link can view\", then try again.",
+  not_csv: "That link didn't return a spreadsheet. Check that it is a Google Sheet link.",
+  too_big: "That sheet is too large (limit 1 MB).",
+  redirect: "Couldn't read the sheet.",
+};
+
+export async function syncLeaseSheet(userId: string, rawUrl: string): Promise<{ ok: true; added: number; updated: number; bad: number } | { ok: false; error: string }> {
+  const csvUrl = sheetCsvUrl(rawUrl);
+  const stamp = async (error: string | null) => { await supabaseAdmin.from("leasesync_settings").upsert({ user_id: userId, sheet_url: rawUrl, sheet_synced_at: new Date().toISOString(), sheet_error: error, updated_at: new Date().toISOString() }, { onConflict: "user_id" }); };
+  if (!csvUrl) { return { ok: false, error: "That doesn't look like a Google Sheets link." }; }
+  try {
+    const { rows, bad } = leasesFromCsv(await fetchGoogleCsv(csvUrl));
+    if (!rows.length) { const e = "No leases found. The sheet needs a name column and a lease end date column."; await stamp(e); return { ok: false, error: e }; }
+    const r = await upsertLeases(userId, rows);
+    await stamp(null);
+    return { ok: true, ...r, bad };
+  } catch (err: any) {
+    const e = SHEET_ERRORS[err?.message] || "Couldn't read the sheet.";
+    await stamp(e);
+    return { ok: false, error: e };
+  }
 }

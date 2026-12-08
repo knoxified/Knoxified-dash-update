@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { getLeaseData, saveLeaseSettings, importLeases, setLeaseStatus, removeLease } from "@/lib/actions/leasesync-actions";
+import { getLeaseData, saveLeaseSettings, importLeases, setLeaseStatus, removeLease, connectLeaseSheet, disconnectLeaseSheet } from "@/lib/actions/leasesync-actions";
 import { LEASE_STATUSES, DEFAULT_SMS, DEFAULT_DAYS } from "@/lib/leasesync";
 import { card, input, btnPrimary, lbl } from "@/components/automation-ui";
 
@@ -14,6 +14,7 @@ export default function LeaseSyncBoard() {
   const [d, setD] = useState<Data | null>(null);
   const [f, setF] = useState({ days: DEFAULT_DAYS.join(", "), sms_body: "", email_subject: "", email_body: "", alert_phone: "", alert_sms: true, alert_email: true });
   const [paste, setPaste] = useState("");
+  const [sheet, setSheet] = useState("");
   const [busy, setBusy] = useState(false);
 
   const load = useCallback(async () => {
@@ -21,6 +22,7 @@ export default function LeaseSyncBoard() {
       const x = await getLeaseData();
       setD(x);
       const s: any = x.settings;
+      if (s?.sheet_url) setSheet(s.sheet_url);
       if (s) setF({ days: (s.days || DEFAULT_DAYS).join(", "), sms_body: s.sms_body || "", email_subject: s.email_subject || "", email_body: s.email_body || "", alert_phone: s.alert_phone || "", alert_sms: s.alert_sms !== false, alert_email: s.alert_email !== false });
     } catch { toast.error("Could not load LeaseSync."); }
   }, []);
@@ -40,7 +42,7 @@ export default function LeaseSyncBoard() {
       {!d.catalogReady && <div className={`${card} text-sm`}>LeaseSync isn't available on your account yet.</div>}
       {d.catalogReady && !d.paid && <div className={`${card} text-sm`}>LeaseSync is available on paid plans. <Link href="/billing" className="underline">See plans</Link>.</div>}
       {d.catalogReady && d.paid && !d.enabled && <div className={`${card} text-sm`}>LeaseSync is off. It switches on with your Property system, or from the <Link href="/automations" className="underline">Automations</Link> page.</div>}
-      {ready && <div className={`${card} text-sm text-slate-600 dark:text-slate-300`}>Add your leases once and LeaseSync does the rest. It texts each tenant at the days you choose before their lease ends (email if there is no phone), records their reply and tells you who is renewing. Each message uses {d.creditCost} credit. Messages go out between 9am and 7pm in your time zone.</div>}
+      {ready && <div className={`${card} text-sm text-slate-600 dark:text-slate-300`}>Connect your lease sheet once and LeaseSync does the rest. It texts each tenant at the days you choose before their lease ends (email if there is no phone), records their reply and tells you who is renewing. Each message uses {d.creditCost} credit. Messages go out between 9am and 7pm in your time zone.</div>}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[["Leases tracked", d.stats.total], ["Ending within 90 days", d.stats.ending90], ["Renewing", d.stats.renewing], ["Not renewing", d.stats.notRenewing]].map(([k, x]) => (
@@ -49,7 +51,18 @@ export default function LeaseSyncBoard() {
       </div>
 
       <div className={`${card} space-y-3`}>
-        <h3 className="text-sm font-semibold">Add leases</h3>
+        <h3 className="text-sm font-semibold">Connect your lease sheet (recommended)</h3>
+        <p className="text-xs text-slate-500">Keep your leases in a Google Sheet with columns for tenant name, phone, email, unit and lease end date. Share it as "Anyone with the link can view" and paste the link here once. LeaseSync re-reads it every few hours, so new tenants and changed dates are picked up with nothing to type here.</p>
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input className={input} value={sheet} onChange={(e) => setSheet(e.target.value)} placeholder="https://docs.google.com/spreadsheets/d/…" />
+          <button className={btnPrimary} disabled={busy || !sheet.trim()} onClick={() => run(() => connectLeaseSheet(sheet), "Connected.")}>{d.settings?.sheet_url ? "Sync now" : "Connect"}</button>
+          {d.settings?.sheet_url && <button className="text-xs text-red-500 underline" onClick={() => run(() => disconnectLeaseSheet(), "Disconnected.", () => setSheet(""))}>Disconnect</button>}
+        </div>
+        {d.settings?.sheet_url && <p className="text-xs text-slate-500">{d.settings.sheet_error ? <span className="text-red-500">{d.settings.sheet_error}</span> : d.settings.sheet_synced_at ? `Last read ${new Date(d.settings.sheet_synced_at).toLocaleString()}.` : "Waiting for the first read."}</p>}
+      </div>
+
+      <div className={`${card} space-y-3`}>
+        <h3 className="text-sm font-semibold">Or add leases by hand</h3>
         <p className="text-xs text-slate-500">One lease per line: name, phone, email, unit, end date (YYYY-MM-DD). Phone or email can be left empty. Copying rows from a spreadsheet works too.</p>
         <textarea className={`${input} min-h-[110px] font-mono text-xs`} value={paste} onChange={(e) => setPaste(e.target.value)} placeholder={"Jane Doe, +15551234567, jane@email.com, Unit 4B, 2027-03-31"} />
         <button className={btnPrimary} disabled={busy || !paste.trim()} onClick={() => run(() => importLeases(paste), "Added.", () => setPaste(""))}>Add leases</button>

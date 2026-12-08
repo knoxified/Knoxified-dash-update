@@ -37,7 +37,10 @@ export default function StatuSyncBoard() {
       {!d.catalogReady && <div className={`${card} text-sm`}>StatuSync isn't available on your account yet.</div>}
       {d.catalogReady && !d.paid && <div className={`${card} text-sm`}>StatuSync is available on paid plans. <Link href="/billing" className="underline">See plans</Link>.</div>}
       {d.catalogReady && d.paid && !d.enabled && <div className={`${card} text-sm`}>StatuSync is off. It switches on with your system, or from the <Link href="/automations" className="underline">Automations</Link> page.</div>}
-      {ready && <div className={`${card} text-sm text-slate-600 dark:text-slate-300`}>Add a job with the customer's phone number. When you mark it on the way, arriving or complete, the customer is texted a live status link on its own ({d.creditCost} credit per text). When that customer calls and asks "where is my technician?", your agent answers from the job's real status. It never guesses an arrival time.</div>}
+      {ready && <div className={`${card} space-y-2 text-sm text-slate-600 dark:text-slate-300`}>
+        <p>StatuSync needs no setup. When a customer calls and asks "where is my technician?", your agent finds their booking by their phone number and tells them the scheduled day and time. It says plainly that it can't see live location, and it never guesses an arrival time.</p>
+        <p>Optional: add a job below and mark it on the way, arriving or complete. The customer is then texted a live status link ({d.creditCost} credit per text), and callers hear that live status instead of the schedule.</p>
+      </div>}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[["Scheduled", d.stats.scheduled], ["On the way", d.stats.onTheWay], ["Complete", d.stats.done], ["All jobs", d.stats.total]].map(([k, x]) => (

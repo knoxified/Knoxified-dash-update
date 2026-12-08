@@ -3,7 +3,8 @@
 import { createClient, supabaseAdmin } from "@/lib/supabase/server";
 import { isPaidUser } from "@/lib/plan-access";
 import { normalizePhone } from "@/lib/omnipulse";
-import { LEASE_STATUSES, LS_KEY, daysUntil, parseDays, parseLeaseLines, DEFAULT_DAYS } from "@/lib/leasesync";
+import { LEASE_STATUSES, LS_KEY, daysUntil, parseDays, parseLeaseLines, DEFAULT_DAYS, sheetCsvUrl } from "@/lib/leasesync";
+import { syncLeaseSheet, upsertLeases } from "@/lib/leasesync-core";
 
 async function requireUser() {
   const supabase = await createClient();
@@ -54,13 +55,22 @@ export async function importLeases(text: string): Promise<Result> {
   const { user } = await requireUser();
   const { rows, bad } = parseLeaseLines(text);
   if (!rows.length) return { ok: false, error: bad ? "No valid lines. Each line needs a name and a date like 2027-03-31." : "Paste at least one line." };
-  const { count } = await supabaseAdmin.from("leasesync_leases").select("id", { count: "exact", head: true }).eq("user_id", user.id);
-  if ((count ?? 0) + rows.length > 2000) return { ok: false, error: "That would go over the 2,000 lease limit." };
-  const { error } = await supabaseAdmin.from("leasesync_leases").insert(rows.map((r) => ({
-    user_id: user.id, tenant_name: r.tenant_name, phone: r.phone ? normalizePhone(r.phone) : null, email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(r.email) ? r.email.toLowerCase() : null,
-    unit: r.unit || null, lease_end: r.lease_end,
-  })));
-  return error ? { ok: false, error: "Couldn't import." } : { ok: true, note: `${rows.length} added${bad ? `, ${bad} line(s) skipped` : ""}.` };
+  const r = await upsertLeases(user.id, rows);
+  return { ok: true, note: `${r.added} added, ${r.updated} updated${bad ? `, ${bad} line(s) skipped` : ""}.` };
+}
+
+// Connect once: the landlord keeps their own Google Sheet, and LeaseSync re-reads it every few hours.
+export async function connectLeaseSheet(url: string): Promise<Result> {
+  const { user } = await requireUser();
+  if (!sheetCsvUrl(url)) return { ok: false, error: "Paste a Google Sheets link (docs.google.com/spreadsheets/...)." };
+  const r = await syncLeaseSheet(user.id, url.trim());
+  return r.ok ? { ok: true, note: `Connected. ${r.added} added, ${r.updated} updated${r.bad ? `, ${r.bad} row(s) skipped` : ""}.` } : { ok: false, error: r.error };
+}
+
+export async function disconnectLeaseSheet(): Promise<Result> {
+  const { user } = await requireUser();
+  const { error } = await supabaseAdmin.from("leasesync_settings").update({ sheet_url: null, sheet_error: null, updated_at: new Date().toISOString() }).eq("user_id", user.id);
+  return error ? { ok: false, error: "Couldn't disconnect." } : { ok: true };
 }
 
 export async function setLeaseStatus(id: string, status: string): Promise<Result> {
