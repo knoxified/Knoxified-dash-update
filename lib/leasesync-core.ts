@@ -4,6 +4,7 @@ import { callAuth } from "@/lib/auth-service";
 import { normalizePhone } from "@/lib/omnipulse";
 import { businessName, connectedMailProvider, localHour } from "@/lib/proofpulse-core";
 import { chargeRun, hasCredits, notifyOwner, sendFromAccount } from "@/lib/system-automation";
+import { SHEET_ERRORS, fetchGoogleCsv } from "@/lib/google-sheet";
 import { isPaidUser } from "@/lib/plan-access";
 import { DEFAULT_DAYS, DEFAULT_EMAIL_BODY, DEFAULT_EMAIL_SUBJECT, DEFAULT_SMS, LS_KEY, daysUntil, fill, leasesFromCsv, sheetCsvUrl, sourceKey, type LeaseRow } from "@/lib/leasesync";
 
@@ -125,34 +126,6 @@ export async function upsertLeases(userId: string, rows: LeaseRow[]): Promise<{ 
   }
   return { added, updated };
 }
-
-async function fetchGoogleCsv(url: string): Promise<string> {
-  let cur = url;
-  for (let hop = 0; hop < 4; hop++) {
-    const u = new URL(cur);
-    if (u.protocol !== "https:" || !(u.hostname === "docs.google.com" || u.hostname.endsWith(".googleusercontent.com"))) throw new Error("private");
-    const res = await fetch(cur, { redirect: "manual", signal: AbortSignal.timeout(15000), headers: { "User-Agent": "Knoxified-LeaseSync" } });
-    if (res.status >= 300 && res.status < 400) {
-      const loc = res.headers.get("location");
-      if (!loc) throw new Error("redirect");
-      cur = new URL(loc, cur).toString();
-      continue;
-    }
-    if (!res.ok) throw new Error(res.status === 401 || res.status === 403 || res.status === 404 ? "private" : `status ${res.status}`);
-    if (!/csv|text\/plain/i.test(res.headers.get("content-type") || "")) throw new Error("not_csv");
-    const text = await res.text();
-    if (text.length > 1_000_000) throw new Error("too_big");
-    return text;
-  }
-  throw new Error("redirect");
-}
-
-const SHEET_ERRORS: Record<string, string> = {
-  private: "Couldn't open the sheet. Share it as \"Anyone with the link can view\", then try again.",
-  not_csv: "That link didn't return a spreadsheet. Check that it is a Google Sheet link.",
-  too_big: "That sheet is too large (limit 1 MB).",
-  redirect: "Couldn't read the sheet.",
-};
 
 export async function syncLeaseSheet(userId: string, rawUrl: string): Promise<{ ok: true; added: number; updated: number; bad: number } | { ok: false; error: string }> {
   const csvUrl = sheetCsvUrl(rawUrl);

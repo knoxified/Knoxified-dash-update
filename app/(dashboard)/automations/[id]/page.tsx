@@ -23,6 +23,11 @@ import MaintainBotBoard from "./MaintainBotBoard";
 import LeaseSyncBoard from "./LeaseSyncBoard";
 import EstiMateBoard from "./EstiMateBoard";
 import StatuSyncBoard from "./StatuSyncBoard";
+import IntakeBoard from "./IntakeBoard";
+import PulsePayBoard from "./PulsePayBoard";
+import StockSentinelBoard from "./StockSentinelBoard";
+import MemoMindBoard from "./MemoMindBoard";
+import TaskGenBoard from "./TaskGenBoard";
 export default function AutomationDetailsPage() {
   const params = useParams();
   const router = useRouter();
@@ -104,6 +109,16 @@ export default function AutomationDetailsPage() {
         <EstiMateBoard />
       ) : id === "statusync" ? (
         <StatuSyncBoard />
+      ) : id === "claimbot" || id === "screensync" || id === "returnbot" ? (
+        <IntakeBoard automation={id} />
+      ) : id === "pulsepay" ? (
+        <PulsePayBoard />
+      ) : id === "stocksentinel" ? (
+        <StockSentinelBoard />
+      ) : id === "memomind" ? (
+        <MemoMindBoard />
+      ) : id === "taskgen" ? (
+        <TaskGenBoard />
       ) : (
         <GenericAutomationBoard automation={automation} />
       )}
