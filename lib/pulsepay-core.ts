@@ -5,6 +5,7 @@ import { normalizePhone } from "@/lib/omnipulse";
 import { businessName, connectedMailProvider, localHour } from "@/lib/proofpulse-core";
 import { APP_URL, chargeRun, gateAutomation, hasCredits, notifyOwner, sendFromAccount } from "@/lib/system-automation";
 import { money } from "@/lib/estimate";
+import { toIsoDate } from "@/lib/leasesync";
 import { PP_KEY, PP_DEFAULT_DAYS } from "@/lib/pulsepay";
 
 // Hourly. For every account with PulsePay on, nudges clients whose invoices are past due: friendly first, firmer later, then tells the owner.
@@ -33,7 +34,12 @@ export async function runDuePulsePay(): Promise<{ users: number; sent: number; s
       const business = (await businessName(userId)) || "Your provider";
       const provider = await connectedMailProvider(userId);
 
+      // A client who promised a date on the phone is left alone until that date.
+      const { data: holds } = await supabaseAdmin.from("pulsepay_holds").select("invoice_id, hold_until").in("invoice_id", (invoices as any[]).map((i) => i.id));
+      const held = new Set((holds || []).filter((h: any) => h.hold_until >= today).map((h: any) => h.invoice_id));
+
       for (const inv of invoices as any[]) {
+        if (held.has(inv.id)) { bump("on_hold"); continue; }
         const overdue = Math.round((Date.parse(today) - Date.parse(inv.due_date)) / 86400000);
         const crossed = days.filter((d) => overdue >= d);
         if (!crossed.length) continue;
@@ -72,4 +78,48 @@ export async function runDuePulsePay(): Promise<{ users: number; sent: number; s
     } catch (err) { console.error("PulsePay user failed:", err); bump("error"); }
   }
   return { users: users.length, sent, skipped };
+}
+
+
+const tailOf = (n: string | null | undefined) => String(n || "").replace(/\D/g, "").slice(-9);
+
+export type CallResult = { ok: true; say: string } | { ok: false; skipped: string; say?: string };
+
+// A client phones and asks what they owe, or promises a date. Identity is the number they are calling FROM, never a number they speak.
+export async function lookupBalance(p: { user_id: string; caller_number?: string | null; call_id?: string | null; pay_by?: string | null }): Promise<CallResult> {
+  const gate = await gateAutomation(p.user_id, PP_KEY);
+  if (!gate.ok) return { ok: false, skipped: gate.skipped };
+  const tail = tailOf(p.caller_number);
+  if (tail.length < 7) return { ok: false, skipped: "verify", say: "Say that for security you can only discuss an account when they call from the phone number on it. Offer to take a message, or ask them to call again from that number. Do not read out any amounts." };
+  const { data: clients } = await supabaseAdmin.from("invoice_clients").select("id, name, phone").eq("user_id", p.user_id).not("phone", "is", null).limit(2000);
+  const mine = (clients || []).filter((c: any) => tailOf(c.phone) === tail);
+  if (!mine.length) return { ok: false, skipped: "not_found", say: "Say you could not find an account under this number and offer to take a message for the team. Do not guess." };
+  const { data: invoices } = await supabaseAdmin.from("invoices").select("id, number, due_date, total, currency, public_token").eq("user_id", p.user_id).eq("status", "sent").in("client_id", mine.map((c: any) => c.id)).order("due_date").limit(5);
+  if (!invoices?.length) return { ok: true, say: "Tell the caller there is nothing outstanding on their account right now." };
+
+  const today = new Date().toISOString().slice(0, 10);
+  const lines = invoices.map((i: any) => {
+    const late = Math.round((Date.parse(today) - Date.parse(i.due_date)) / 86400000);
+    return `invoice ${i.number} for ${money(Number(i.total), i.currency || "USD")}, ${late > 0 ? `${late} days overdue` : `due ${i.due_date}`}`;
+  });
+  const first: any = invoices[0];
+  const business = (await businessName(p.user_id)) || "Your provider";
+  const [{ data: s }] = await Promise.all([supabaseAdmin.from("pulsepay_settings").select("alert_phone, alert_sms, alert_email").eq("user_id", p.user_id).maybeSingle()]);
+
+  // A promised date pauses the automatic reminders until then.
+  let promised: string | null = null;
+  const iso = p.pay_by ? toIsoDate(String(p.pay_by)) : null;
+  if (iso && iso >= today && Date.parse(iso) - Date.parse(today) <= 45 * 86400000) {
+    await supabaseAdmin.from("pulsepay_holds").upsert(invoices.map((i: any) => ({ invoice_id: i.id, user_id: p.user_id, hold_until: iso, note: "promised by phone" })), { onConflict: "invoice_id" });
+    promised = iso;
+    await notifyOwner(p.user_id, s, { sms: `${business}: ${mine[0].name || "A client"} says they will pay ${lines.length === 1 ? `invoice ${first.number}` : `${lines.length} invoices`} by ${iso}. Reminders are paused until then.`, subject: `${mine[0].name || "A client"} promised to pay by ${iso}`, body: `Promise made on a call: ${lines.join("; ")}. Automatic reminders are paused until ${iso}.` }, { sms: false });
+  }
+  const link = `${APP_URL()}/invoice/${first.public_token}`;
+  const r = await sendFromAccount({ userId: p.user_id, to: String(p.caller_number), body: `${business}: ${lines[0]}. View and pay securely: ${link}` });
+  if ((r.ok || promised) && (await hasCredits(p.user_id, gate.catalog.credit_cost))) await chargeRun(p.user_id, gate.catalog.id, PP_KEY, `pulsepay:call:${p.call_id || first.id}:${today}`, { texted: r.ok, promised: !!promised });
+
+  return {
+    ok: true,
+    say: `Tell the caller they have ${lines.length === 1 ? "one open invoice" : `${lines.length} open invoices`}: ${lines.join("; ")}.${r.ok ? " Say you are texting them a secure link to view and pay." : ""}${promised ? ` Say you have noted that they will pay by ${promised}, and no reminders will go out until then.` : ""} Do not discuss anyone else's account, and do not offer discounts or payment plans.`,
+  };
 }
