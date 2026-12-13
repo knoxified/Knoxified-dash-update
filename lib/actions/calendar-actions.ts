@@ -1,5 +1,6 @@
 "use server";
 
+import { refreshReadiness } from "@/lib/readiness";
 import { callAuth } from "@/lib/auth-service";
 import { createClient } from "@/lib/supabase/server";
 
@@ -78,6 +79,7 @@ export async function getCalendarSettingsAction(): Promise<CalendarSettings> {
   const { supabase, user } = await currentUser();
   if (!user) return empty;
 
+  await refreshReadiness(user.id); // the owner just connected or changed something: keep the setup status current
   const [{ data: cfg }, { data: conns }] = await Promise.all([
     supabase.from("agent_configs").select("calendar_provider").eq("user_id", user.id).maybeSingle(),
     // Never select the token columns: the browser only needs to know a connection exists.

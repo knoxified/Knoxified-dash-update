@@ -28,6 +28,7 @@ import PulsePayBoard from "./PulsePayBoard";
 import StockSentinelBoard from "./StockSentinelBoard";
 import MemoMindBoard from "./MemoMindBoard";
 import TaskGenBoard from "./TaskGenBoard";
+import SetupBanner from "@/components/SetupBanner";
 export default function AutomationDetailsPage() {
   const params = useParams();
   const router = useRouter();
@@ -74,6 +75,8 @@ export default function AutomationDetailsPage() {
           </div>
         </div>
       </div>
+
+      <SetupBanner automationId={id} />
 
       {id === "leadreach" ? (
         <LeadReachBoard />

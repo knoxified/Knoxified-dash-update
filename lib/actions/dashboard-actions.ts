@@ -1,5 +1,7 @@
 "use server";
 
+import { refreshReadiness, systemSetupGaps } from "@/lib/readiness";
+import { reqInfos } from "@/lib/readiness-info";
 import { getBillingWindow } from '@/lib/billing-period';
 import { createClient } from "../supabase/server";
 
@@ -64,7 +66,10 @@ export async function toggleSystemActivation(systemId: string, enable: boolean) 
     );
 
   if (error) return { error: error.message };
-  return { success: true };
+  if (!enable) return { success: true };
+  await refreshReadiness(user.id);
+  const setupGaps = (await systemSetupGaps(user.id, systemId)).map((g) => ({ name: g.name, missing: reqInfos(g.missing) }));
+  return { success: true, setupGaps };
 }
 
 export async function getDashboardStats(dateRange: string = "7d") {

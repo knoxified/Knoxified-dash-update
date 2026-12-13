@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import { runDuePulsePay } from "@/lib/pulsepay-core";
 import { runDueStock } from "@/lib/stocksentinel-core";
 import { runDueInsights } from "@/lib/insights-core";
+import { refreshAllReadiness } from "@/lib/readiness";
 
 export const dynamic = "force-dynamic";
 
@@ -16,7 +17,7 @@ export async function POST(req: Request) {
   const given = req.headers.get("x-cron-token") || "";
   if (!key || given !== (await sha256Hex(`${key}:systemdue`))) return NextResponse.json({ error: "Forbidden" }, { status: 403 });
   const out: Record<string, unknown> = {};
-  for (const [name, job] of [["pulsepay", runDuePulsePay], ["stock", runDueStock], ["insights", runDueInsights]] as const) {
+  for (const [name, job] of [["pulsepay", runDuePulsePay], ["stock", runDueStock], ["insights", runDueInsights], ["readiness", refreshAllReadiness]] as const) {
     try { out[name] = await job(); } catch (err) { console.error(`system-due ${name} failed:`, err); out[name] = { error: true }; }
   }
   return NextResponse.json({ ok: true, ...out });

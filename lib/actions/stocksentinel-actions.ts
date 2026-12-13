@@ -3,7 +3,7 @@
 import { createClient, supabaseAdmin } from "@/lib/supabase/server";
 import { gateInfo } from "@/lib/gate-info";
 import { sheetCsvUrl } from "@/lib/leasesync";
-import { syncStockSheet } from "@/lib/stocksentinel-core";
+import { importStockCsv, syncStockSheet } from "@/lib/stocksentinel-core";
 import { SK_KEY } from "@/lib/stocksentinel";
 
 async function requireUser() {
@@ -32,6 +32,12 @@ export async function connectStockSheet(url: string): Promise<Result> {
   if (!sheetCsvUrl(url)) return { ok: false, error: "Paste a Google Sheets link (docs.google.com/spreadsheets/...)." };
   const r = await syncStockSheet(user.id, url.trim());
   return r.ok ? { ok: true, note: `Connected. ${r.items} items read${r.bad ? `, ${r.bad} row(s) skipped` : ""}.` } : { ok: false, error: r.error };
+}
+
+export async function importStockText(text: string): Promise<Result> {
+  const { user } = await requireUser();
+  const r = await importStockCsv(user.id, text);
+  return r.ok ? { ok: true, note: `${r.items} items saved${r.bad ? `, ${r.bad} row(s) skipped` : ""}.` } : { ok: false, error: r.error };
 }
 
 export async function disconnectStockSheet(): Promise<Result> {

@@ -66,6 +66,11 @@ export default function SystemDetailPage() {
         toast.error("This account is locked to browsing only. Upgrade to a paid plan to activate automations.");
         return;
       }
+      if (result?.error === "needs_setup") {
+        const m = ((result as any).missing || []) as { label: string; fix: string; href: string }[];
+        toast.error(`Set this up first: ${m.map((x) => x.label.toLowerCase()).join(" and ")}.`, m[0] ? { action: { label: m[0].fix, onClick: () => router.push(m[0].href) } } : undefined);
+        return;
+      }
       if (result?.error === "slot_limit") {
         toast.error(`Your plan allows ${result.limit} active automation slot${result.limit === 1 ? "" : "s"} (${result.used} in use). Upgrade to activate more.`);
         return;
@@ -133,6 +138,13 @@ export default function SystemDetailPage() {
             : s
         )
       );
+      const gaps = ((result as any)?.setupGaps || []) as { name: string; missing: { label: string; fix: string; href: string }[] }[];
+      if (gaps.length) {
+        toast.warning(`Activated, but not everything works yet. ${gaps.map((g) => `${g.name} needs ${g.missing.map((m) => m.label.toLowerCase()).join(" and ")}`).join("; ")}. Until then your agent will not offer ${gaps.length === 1 ? "it" : "them"}.`, {
+          duration: 12000,
+          action: { label: gaps[0].missing[0].fix, onClick: () => router.push(gaps[0].missing[0].href) },
+        });
+      }
     });
   };
 
@@ -341,6 +353,7 @@ export default function SystemDetailPage() {
                       key={a.id}
                       onClick={() => handleToggleAutomation(a)}
                       disabled={isRowPending}
+                      title={a.missing?.length ? `Needs: ${a.missing.map((m) => m.label).join(", ")}` : undefined}
                       className={`relative flex flex-col items-center text-center gap-2 rounded-xl p-4 border backdrop-blur-md transition-all disabled:opacity-60 ${
                         a.isEnabled
                           ? "bg-gradient-to-br from-white to-emerald-50 dark:from-[#0F172A] dark:to-emerald-950/30 border-emerald-300 dark:border-emerald-500/30 shadow-[0_0_15px_rgba(16,185,129,0.12)] hover:shadow-[0_0_20px_rgba(16,185,129,0.2)]"
@@ -350,6 +363,11 @@ export default function SystemDetailPage() {
                       <span className={`absolute top-2 right-2 w-2 h-2 rounded-full ${a.isEnabled ? "bg-emerald-500 shadow-[0_0_6px_rgba(16,185,129,0.7)]" : "bg-amber-400"}`} />
                       <span className="text-2xl">{isRowPending ? <RefreshCcw size={22} className="animate-spin mx-auto" /> : a.icon || "⚡"}</span>
                       <span className="text-[12px] font-semibold text-slate-900 dark:text-white leading-tight">{a.name}</span>
+                      {a.missing?.length > 0 && (
+                        <span className="rounded bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-medium text-amber-700 dark:text-amber-300">
+                          {a.isEnabled ? "Needs setup" : "Setup needed to turn on"}
+                        </span>
+                      )}
                     </button>
                   );
                 })}

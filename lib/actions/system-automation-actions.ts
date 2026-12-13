@@ -4,6 +4,8 @@ import { createClient } from "@/lib/supabase/server";
 import { revalidatePath } from "next/cache";
 import { AUTOMATIONS } from "@/data/automations";
 import { APPOINTMATE_KEY, APPOINTMATE_ROWS, isAppointMateRow } from "@/lib/appointmate";
+import { accountState, missingBeforeEnable, refreshReadiness, setupFor } from "@/lib/readiness";
+import { reqInfos, type ReqInfo } from "@/lib/readiness-info";
 
 export interface SystemAutomation {
   id: string; // automation_catalog.id (uuid)
@@ -13,13 +15,15 @@ export interface SystemAutomation {
   icon: string | null;
   slotRequired: number;
   isEnabled: boolean;
+  missing: ReqInfo[]; // must be fixed before it works
+  tips: ReqInfo[]; // would make it work better
 }
 
 type Sb = Awaited<ReturnType<typeof createClient>>;
 
 // The single catalog row that carries AppointMate's on/off state, plus the other AppointMate rows.
 async function appointMateRows(supabase: Sb) {
-  const { data } = await supabase.from("automation_catalog").select("id, key, name, description, icon, slot_required").in("key", APPOINTMATE_ROWS);
+  const { data } = await supabase.from("automation_catalog").select("id, key, name, description, icon, slot_required, requires, recommends").in("key", APPOINTMATE_ROWS);
   const rows = (data || []) as any[];
   const canonical = rows.find((r) => r.key === APPOINTMATE_KEY) || rows[0] || null;
   return { canonical, others: rows.filter((r) => canonical && r.id !== canonical.id) };
@@ -69,7 +73,7 @@ export async function getSystemAutomations(systemId: string): Promise<{ automati
 
   const { data: links, error: linksError } = await supabase
     .from("system_automations")
-    .select("automation_catalog ( id, key, name, description, icon, slot_required )")
+    .select("automation_catalog ( id, key, name, description, icon, slot_required, requires, recommends )")
     .eq("system_id", systemId);
   if (linksError) return { automations: [], error: linksError.message };
 
@@ -97,6 +101,8 @@ export async function getSystemAutomations(systemId: string): Promise<{ automati
     .in("automation_id", catalogIds);
 
   const enabledSet = new Set((userAutomations || []).filter((u) => u.is_enabled).map((u) => u.automation_id));
+  const st = await accountState(user.id);
+  await refreshReadiness(user.id);
   const automations: SystemAutomation[] = catalogEntries.map((c: any) => ({
     id: c.id,
     key: c.key,
@@ -105,6 +111,8 @@ export async function getSystemAutomations(systemId: string): Promise<{ automati
     icon: c.icon,
     slotRequired: c.slot_required ?? 1,
     isEnabled: c.id === appointMate?.id ? appointMateIds.some((id) => enabledSet.has(id)) : enabledSet.has(c.id),
+    missing: reqInfos(setupFor(c, st).missing),
+    tips: reqInfos(setupFor(c, st).tips),
   }));
   return { automations };
 }
@@ -138,6 +146,12 @@ export async function toggleUserAutomation(automationCatalogId: string, automati
 
   if (enable && userRow?.credits_locked) {
     return { error: "locked" };
+  }
+
+  // Turning one automation on by itself needs its requirements first. (Activating a whole system is never blocked, it just shows what is left to set up.)
+  if (enable) {
+    const missing = await missingBeforeEnable(user.id, automationCatalogId);
+    if (missing.length) return { error: "needs_setup", missing: reqInfos(missing) };
   }
 
   if (enable) {
@@ -190,6 +204,7 @@ export async function toggleUserAutomation(automationCatalogId: string, automati
   if (isAppointMateRow(automationKey)) await normalizeAppointMate(supabase, user.id);
   await recomputeSystems(supabase, user.id, [automationKey]);
 
+  await refreshReadiness(user.id);
   revalidatePath("/systems");
   return { success: true };
 }

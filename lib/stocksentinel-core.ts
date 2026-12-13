@@ -6,6 +6,30 @@ import { sheetCsvUrl } from "@/lib/leasesync";
 import { chargeRun, gateAutomation, hasCredits, notifyOwner } from "@/lib/system-automation";
 import { SK_KEY, findStockItem, itemKey, stockFromCsv, stockStatus } from "@/lib/stocksentinel";
 
+// Adds new items and updates known ones. An item that is back above its reorder level can alert again next time it runs low.
+export async function upsertStock(userId: string, rows: { item: string; quantity: number; reorder_at: number }[]): Promise<number> {
+  const keys = rows.map((r) => itemKey(r.item));
+  const prior = new Map<string, { alerted_status: string | null }>();
+  for (let i = 0; i < keys.length; i += 200) {
+    const { data } = await supabaseAdmin.from("stocksentinel_items").select("item_key, alerted_status").eq("user_id", userId).in("item_key", keys.slice(i, i + 200));
+    for (const p of data || []) prior.set((p as any).item_key, { alerted_status: (p as any).alerted_status });
+  }
+  const seen = new Set<string>();
+  const upserts = rows.filter((r) => { const k = itemKey(r.item); return seen.has(k) ? false : (seen.add(k), true); }).map((r) => {
+    const k = itemKey(r.item); const status = stockStatus(r.quantity, r.reorder_at);
+    return { user_id: userId, item_key: k, item: r.item, quantity: r.quantity, reorder_at: r.reorder_at, status, alerted_status: status === "ok" ? null : prior.get(k)?.alerted_status ?? null, updated_at: new Date().toISOString() };
+  });
+  for (let i = 0; i < upserts.length; i += 300) await supabaseAdmin.from("stocksentinel_items").upsert(upserts.slice(i, i + 300), { onConflict: "user_id,item_key" });
+  return upserts.length;
+}
+
+// A CSV the owner exported from any spreadsheet or stock system and pasted in. No Google access involved.
+export async function importStockCsv(userId: string, text: string): Promise<{ ok: true; items: number; bad: number } | { ok: false; error: string }> {
+  const { rows, bad } = stockFromCsv(text);
+  if (!rows.length) return { ok: false, error: "No items found. Each row needs an item name and a quantity." };
+  return { ok: true, items: await upsertStock(userId, rows), bad };
+}
+
 export async function syncStockSheet(userId: string, rawUrl: string): Promise<{ ok: true; items: number; bad: number } | { ok: false; error: string }> {
   const csvUrl = sheetCsvUrl(rawUrl);
   const stamp = async (error: string | null) => { await supabaseAdmin.from("stocksentinel_settings").upsert({ user_id: userId, sheet_url: rawUrl, sheet_synced_at: new Date().toISOString(), sheet_error: error, updated_at: new Date().toISOString() }, { onConflict: "user_id" }); };
@@ -13,20 +37,9 @@ export async function syncStockSheet(userId: string, rawUrl: string): Promise<{ 
   try {
     const { rows, bad } = stockFromCsv(await fetchGoogleCsv(csvUrl));
     if (!rows.length) { const e = "No items found. The sheet needs an item column and a quantity column."; await stamp(e); return { ok: false, error: e }; }
-    const keys = rows.map((r) => itemKey(r.item));
-    const prior = new Map<string, { status: string; alerted_status: string | null }>();
-    for (let i = 0; i < keys.length; i += 200) {
-      const { data } = await supabaseAdmin.from("stocksentinel_items").select("item_key, status, alerted_status").eq("user_id", userId).in("item_key", keys.slice(i, i + 200));
-      for (const p of data || []) prior.set((p as any).item_key, { status: (p as any).status, alerted_status: (p as any).alerted_status });
-    }
-    const seen = new Set<string>();
-    const upserts = rows.filter((r) => { const k = itemKey(r.item); return seen.has(k) ? false : (seen.add(k), true); }).map((r) => {
-      const k = itemKey(r.item); const status = stockStatus(r.quantity, r.reorder_at); const p = prior.get(k);
-      return { user_id: userId, item_key: k, item: r.item, quantity: r.quantity, reorder_at: r.reorder_at, status, alerted_status: status === "ok" ? null : p?.alerted_status ?? null, updated_at: new Date().toISOString() };
-    });
-    for (let i = 0; i < upserts.length; i += 300) await supabaseAdmin.from("stocksentinel_items").upsert(upserts.slice(i, i + 300), { onConflict: "user_id,item_key" });
+    const items = await upsertStock(userId, rows);
     await stamp(null);
-    return { ok: true, items: upserts.length, bad };
+    return { ok: true, items, bad };
   } catch (err: any) {
     const e = SHEET_ERRORS[err?.message] || "Couldn't read the sheet.";
     await stamp(e);
