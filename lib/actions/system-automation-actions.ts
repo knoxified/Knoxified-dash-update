@@ -127,7 +127,7 @@ export async function syncAfterAutomationToggle(automationKey: string): Promise<
   revalidatePath("/systems");
 }
 
-export async function toggleUserAutomation(automationCatalogId: string, automationKey: string, enable: boolean) {
+export async function toggleUserAutomation(automationCatalogId: string, automationKey: string, enable: boolean, returnTo?: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
@@ -150,8 +150,8 @@ export async function toggleUserAutomation(automationCatalogId: string, automati
 
   // Turning one automation on by itself needs its requirements first. (Activating a whole system is never blocked, it just shows what is left to set up.)
   if (enable) {
-    const missing = await missingBeforeEnable(user.id, automationCatalogId);
-    if (missing.length) return { error: "needs_setup", missing: reqInfos(missing) };
+    const missing = await missingBeforeEnable(user.id, automationCatalogId, returnTo);
+    if (missing.length) return { error: "needs_setup", missing };
   }
 
   if (enable) {

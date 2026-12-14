@@ -32,6 +32,7 @@ function timeAgo(iso: string) {
 export default function SystemDetailPage() {
   const params = useParams();
   const router = useRouter();
+  const go = (href: string) => (/^https?:/.test(href) ? (window.location.href = href) : router.push(href));
   const { data: systems, loading, setData } = useSystems();
   const [showConfig, setShowConfig] = useState(false);
   const [recordingEnabled, setRecordingEnabled] = useState(true);
@@ -60,15 +61,16 @@ export default function SystemDetailPage() {
   const handleToggleAutomation = (automation: SystemAutomation) => {
     setPendingAutomationId(automation.id);
     startTransition(async () => {
-      const result = await toggleUserAutomation(automation.id, automation.key, !automation.isEnabled);
+      const result = await toggleUserAutomation(automation.id, automation.key, !automation.isEnabled, window.location.pathname);
       setPendingAutomationId(null);
       if (result?.error === "locked") {
         toast.error("This account is locked to browsing only. Upgrade to a paid plan to activate automations.");
         return;
       }
       if (result?.error === "needs_setup") {
-        const m = ((result as any).missing || []) as { label: string; fix: string; href: string }[];
-        toast.error(`Set this up first: ${m.map((x) => x.label.toLowerCase()).join(" and ")}.`, m[0] ? { action: { label: m[0].fix, onClick: () => router.push(m[0].href) } } : undefined);
+        const m = ((result as any).missing || []) as { label: string; fix: string; href: string; actions?: { label: string; href: string }[] }[];
+        const first = m[0]?.actions?.[0] || (m[0] ? { label: m[0].fix, href: m[0].href } : null);
+        toast.error(`Set this up first: ${m.map((x) => x.label.toLowerCase()).join(" and ")}.`, first ? { duration: 12000, action: { label: first.label, onClick: () => go(first.href) } } : undefined);
         return;
       }
       if (result?.error === "slot_limit") {
@@ -122,7 +124,7 @@ export default function SystemDetailPage() {
 
   const handleToggle = () => {
     startTransition(async () => {
-      const result = await toggleSystemActivation(system.id, !isActive);
+      const result = await toggleSystemActivation(system.id, !isActive, window.location.pathname);
       if (result?.error === "locked") {
         toast.error("This account is locked to browsing only. Upgrade to a paid plan to activate systems.");
         return;
@@ -138,11 +140,11 @@ export default function SystemDetailPage() {
             : s
         )
       );
-      const gaps = ((result as any)?.setupGaps || []) as { name: string; missing: { label: string; fix: string; href: string }[] }[];
+      const gaps = ((result as any)?.setupGaps || []) as { name: string; missing: { label: string; fix: string; href: string; actions?: { label: string; href: string }[] }[] }[];
       if (gaps.length) {
         toast.warning(`Activated, but not everything works yet. ${gaps.map((g) => `${g.name} needs ${g.missing.map((m) => m.label.toLowerCase()).join(" and ")}`).join("; ")}. Until then your agent will not offer ${gaps.length === 1 ? "it" : "them"}.`, {
           duration: 12000,
-          action: { label: gaps[0].missing[0].fix, onClick: () => router.push(gaps[0].missing[0].href) },
+          action: { label: gaps[0].missing[0].actions?.[0]?.label || gaps[0].missing[0].fix, onClick: () => go(gaps[0].missing[0].actions?.[0]?.href || gaps[0].missing[0].href) },
         });
       }
     });

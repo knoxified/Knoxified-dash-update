@@ -10,7 +10,7 @@ import { CalendarConnections } from "@/components/CalendarConnections";
 import { disconnectOAuthAction } from "@/lib/actions/calendar-actions";
 
 function IntegrationsPageInner() {
-  const [activeTab, setActiveTab] = useState("oauth");
+  const [activeTab, setActiveTab] = useState(() => (typeof window !== "undefined" && ["oauth", "api", "calendars"].includes(new URLSearchParams(window.location.search).get("tab") || "") ? (new URLSearchParams(window.location.search).get("tab") as string) : "oauth"));
   const [integrations, setIntegrations] = useState<any[]>([]);
   const [virtualNumber, setVirtualNumber] = useState<any>(null);
   const [loading, setLoading] = useState(true);

@@ -1,7 +1,6 @@
 "use server";
 
 import { refreshReadiness, systemSetupGaps } from "@/lib/readiness";
-import { reqInfos } from "@/lib/readiness-info";
 import { getBillingWindow } from '@/lib/billing-period';
 import { createClient } from "../supabase/server";
 
@@ -38,7 +37,7 @@ export async function getRealSystems() {
   });
 }
 
-export async function toggleSystemActivation(systemId: string, enable: boolean) {
+export async function toggleSystemActivation(systemId: string, enable: boolean, returnTo?: string) {
   const supabase = await createClient();
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) return { error: "Not authenticated" };
@@ -68,7 +67,7 @@ export async function toggleSystemActivation(systemId: string, enable: boolean) 
   if (error) return { error: error.message };
   if (!enable) return { success: true };
   await refreshReadiness(user.id);
-  const setupGaps = (await systemSetupGaps(user.id, systemId)).map((g) => ({ name: g.name, missing: reqInfos(g.missing) }));
+  const setupGaps = await systemSetupGaps(user.id, systemId, returnTo);
   return { success: true, setupGaps };
 }
 

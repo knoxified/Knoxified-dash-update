@@ -1,6 +1,7 @@
 // Client-safe descriptions of what an automation can need before it goes live.
 export type ReqKey = "calendar" | "messaging" | "mailbox" | "leases" | "owner_alerts";
-export type ReqInfo = { key: ReqKey; label: string; why: string; href: string; fix: string };
+export type FixAction = { label: string; href: string; primary?: boolean };
+export type ReqInfo = { key: ReqKey; label: string; why: string; href: string; fix: string; actions?: FixAction[] };
 
 export const REQ_INFO: Record<ReqKey, Omit<ReqInfo, "key">> = {
   calendar: { label: "A connected calendar", why: "Bookings and reminders read and write your calendar.", href: "/integrations", fix: "Connect calendar" },

@@ -103,6 +103,12 @@ export default function AgentConfigPage() {
   const [newNumber, setNewNumber] = useState("");
   const [isNumbersLoading, setIsNumbersLoading] = useState(true);
   const [numAccess, setNumAccess] = useState({ isPaid: true, hasProvisioned: false });
+  // "#number" links (from the Needs setup buttons) land on the number card once the page has loaded.
+  useEffect(() => {
+    if (typeof window === "undefined" || window.location.hash !== "#number") return;
+    const t = setTimeout(() => document.getElementById("number")?.scrollIntoView({ behavior: "smooth", block: "center" }), 900);
+    return () => clearTimeout(t);
+  }, []);
   const [isAddingNumber, startAddingNumber] = useTransition();
 
   const [recordingEnabled, setRecordingEnabled] = useState(false);
@@ -888,7 +894,7 @@ export default function AgentConfigPage() {
               </p>
             </div>
 
-            <NumberProvisioningCard onState={setNumAccess} />
+            <div id="number" className="scroll-mt-24"><NumberProvisioningCard onState={setNumAccess} /></div>
 
             {!numAccess.hasProvisioned && phoneNumbers.length > 0 && (
             <>

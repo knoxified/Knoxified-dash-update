@@ -26,9 +26,18 @@ export type SendResult = { ok: true; id: string; channel: "sms" | "email"; link:
 const skip = (skipped: string): SendResult => ({ ok: false, skipped });
 
 export async function connectedMailProvider(userId: string): Promise<MailProvider | null> {
-  const { data } = await supabaseAdmin.from("oauth_connections").select("provider, status").eq("user_id", userId).in("provider", MAIL_PROVIDERS);
-  const hit = (data || []).find((c: any) => !c.status || c.status === "active");
-  return (hit?.provider as MailProvider) || null;
+  const { data } = await supabaseAdmin.from("oauth_connections").select("provider, status, metadata, created_at").eq("user_id", userId).in("provider", MAIL_PROVIDERS).order("created_at", { ascending: false });
+  // Newest connection per provider wins. A Google connection made without ticking the Gmail box cannot send, so it does not count.
+  const seen = new Set<string>();
+  for (const c of (data || []) as any[]) {
+    if (seen.has(c.provider)) continue;
+    seen.add(c.provider);
+    if (c.status && c.status !== "active") continue;
+    const scopes: string[] | null = Array.isArray(c.metadata?.scopes) ? c.metadata.scopes : null;
+    if (c.provider === "google" && scopes && !scopes.some((s) => s.endsWith("gmail.send"))) continue;
+    return c.provider as MailProvider;
+  }
+  return null;
 }
 
 export async function businessName(userId: string): Promise<string> {

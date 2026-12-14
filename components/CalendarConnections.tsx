@@ -29,7 +29,7 @@ function StatusPill({ on }: { on: boolean }) {
 
 export function CalendarConnections() {
   const [settings, setSettings] = useState<CalendarSettings | null>(null);
-  const [modal, setModal] = useState(false);
+  const [modal, setModal] = useState(() => typeof window !== "undefined" && new URLSearchParams(window.location.search).get("focus") === "calcom");
   const [step, setStep] = useState<"key" | "pick">("key");
   const [apiKey, setApiKey] = useState("");
   const [eventTypes, setEventTypes] = useState<EventTypeOption[]>([]);
