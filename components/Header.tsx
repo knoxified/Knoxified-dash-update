@@ -7,6 +7,7 @@ import { toast } from "sonner";
 import { useWorkspace, useAgentIdentity } from "@/lib/services/hooks";
 import { AgentAvatar } from "./AgentAvatar";
 import { ProfileMenu } from "./ProfileMenu";
+import { usageLevel } from "@/lib/usage-level";
 
 export function Header() {
   const { data: workspace, loading: workspaceLoading } = useWorkspace();
@@ -16,6 +17,9 @@ export function Header() {
   const minutesUsed = workspace?.workspace?.usage?.voiceMinutes ?? 0;
   const minutesLimit = workspace?.plan?.limit_voice_minutes;
   const isUnlimited = minutesLimit === 0;
+  const { level: minutesLevel } = usageLevel(minutesUsed, minutesLimit);
+  const pillBorder = minutesLevel === "critical" ? "border-red-500/40 hover:border-red-500/60" : minutesLevel === "warn" ? "border-amber-500/40 hover:border-amber-500/60" : "border-slate-200/80 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/10";
+  const minutesTone = minutesLevel === "critical" ? "text-red-600 dark:text-red-400 font-bold" : minutesLevel === "warn" ? "text-amber-600 dark:text-amber-400 font-bold" : "text-slate-500 dark:text-white/35";
   const minutesRemaining = minutesLimit && minutesLimit > 0 ? Math.max(minutesLimit - minutesUsed, 0) : null;
 
   return (
@@ -54,11 +58,11 @@ export function Header() {
         {!workspaceLoading && (
           <Link
             href="/billing"
-            className="flex items-center gap-2 text-[11px] font-semibold bg-slate-100/80 dark:bg-white/[0.04] hover:bg-slate-200/60 dark:hover:bg-white/[0.07] px-3 py-1.5 rounded-xl border border-slate-200/80 dark:border-white/[0.06] hover:border-slate-300 dark:hover:border-white/10 transition-all"
+            className={`flex items-center gap-2 text-[11px] font-semibold bg-slate-100/80 dark:bg-white/[0.04] hover:bg-slate-200/60 dark:hover:bg-white/[0.07] px-3 py-1.5 rounded-xl border ${pillBorder} transition-all`}
           >
             <span className="font-bold" style={{ color: 'var(--accent)' }}>{planName}</span>
             <span className="text-slate-300 dark:text-white/15">·</span>
-            <span className="text-slate-500 dark:text-white/35">
+            <span className={minutesTone}>
               {isUnlimited
                 ? "Unlimited"
                 : minutesRemaining !== null

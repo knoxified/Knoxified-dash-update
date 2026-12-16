@@ -313,7 +313,7 @@ export async function getRealWorkspace() {
   const monthStart = new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth(), 1)).toISOString();
   const { data: usageData } = await supabase.from('usage').select('feature_key, used_quantity, created_at').eq('user_id', authUser.id);
   const totalEmails = usageData?.filter((r: any) => r.feature_key === 'emails' && r.created_at >= monthStart).reduce((acc: number, row: any) => acc + (row.used_quantity || 0), 0) || 0;
-  const totalCredits = usageData?.filter((r: any) => r.feature_key === 'credits').reduce((acc: number, row: any) => acc + (row.used_quantity || 0), 0) || 0;
+  const totalCredits = usageData?.filter((r: any) => r.feature_key === 'credits' && r.created_at >= win.usageStart.toISOString()).reduce((acc: number, row: any) => acc + (row.used_quantity || 0), 0) || 0;
 
   // Partner bonus minutes/credits are added on top of the plan limits.
   const { data: effRows } = await supabase.rpc('get_effective_limits', { p_user_id: authUser.id });

@@ -6,6 +6,8 @@ import { CommandMenu } from '@/components/CommandMenu';
 import { InactivityLogout } from '@/components/InactivityLogout';
 import { DashboardTour } from '@/components/DashboardTour';
 import { DiscountOfferBanner } from '@/components/DiscountOfferBanner';
+import { UsageWarningBanner } from '@/components/UsageWarningBanner';
+import { getUsageStatus, type UsageStatus } from '@/lib/usage-status';
 import { SupportChat } from '@/components/SupportChat';
 import { createClient } from '@/lib/supabase/server';
 import { Lock, AlertTriangle } from 'lucide-react';
@@ -22,6 +24,7 @@ export default async function DashboardLayout({
   let isLocked = false;
   let state: ReturnType<typeof planState> = { state: 'active' };
   let expiredPlanName = '';
+  let usage: UsageStatus | null = null;
   if (user) {
     const { data: userRow } = await supabase
       .from('users')
@@ -39,6 +42,11 @@ export default async function DashboardLayout({
         expiredPlanName = ep?.name || '';
       }
     }
+  }
+
+  // Warn at 80% / 95% of this cycle's allowance. Never let this break the page.
+  if (user && state.state === 'active' && !isLocked) {
+    try { usage = await getUsageStatus(supabase, user.id); } catch (err) { console.error('usage status failed:', err); }
   }
 
   return (
@@ -79,6 +87,7 @@ export default async function DashboardLayout({
             </p>
           </div>
         )}
+        {usage && <UsageWarningBanner status={usage} />}
         <DiscountOfferBanner />
         <div className="flex-1 p-5 md:p-8 max-w-[1400px] w-full mx-auto">
           {children}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { UsageBar, UsageNote } from "@/components/UsageBar";
 import { CreditCard, Check, Zap, AlertTriangle, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { usePlans, useWorkspace } from "@/lib/services/hooks";
@@ -278,10 +279,8 @@ export default function BillingPage() {
               <span className="text-slate-700 dark:text-[#EDEDED] font-semibold">Voice Minutes</span>
               <span className="text-slate-500 dark:text-[#888]">{(workspace?.usage?.voiceMinutes || 0)} / {currentPlan?.limit_voice_minutes?.toLocaleString() ?? '∞'}</span>
             </div>
-            <div className="h-2.5 w-full bg-slate-100 dark:bg-[#020617] rounded-full overflow-hidden border border-slate-200 dark:border-white/5 relative">
-              <div className="absolute top-0 left-0 h-full bg-gradient-to-r from-sky-500 to-[color:var(--accent)] rounded-full transition-all duration-1000 ease-out shadow-[0_0_10px_rgba(0,229,255,0.4)]" style={{ width: `${currentPlan?.limit_voice_minutes ? Math.min(((workspace?.usage?.voiceMinutes || 0) / currentPlan.limit_voice_minutes) * 100, 100) : 0}%` }}></div>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-[#888]">Outbound and inbound limits.</p>
+            <UsageBar used={workspace?.usage?.voiceMinutes || 0} limit={currentPlan?.limit_voice_minutes} baseClass="bg-gradient-to-r from-sky-500 to-[color:var(--accent)] shadow-[0_0_10px_rgba(0,229,255,0.4)]" />
+            <UsageNote used={workspace?.usage?.voiceMinutes || 0} limit={currentPlan?.limit_voice_minutes} resetsAt={workspace?.usage?.resetsAt} fallback="Outbound and inbound limits." />
           </div>
           
           <div className="space-y-3">
@@ -300,10 +299,8 @@ export default function BillingPage() {
               <span className="text-slate-700 dark:text-[#EDEDED] font-semibold">AI Credits</span>
               <span className="text-slate-500 dark:text-[#888]">{(workspace?.usage?.credits || 0).toLocaleString()} / {currentPlan?.limit_credits?.toLocaleString() ?? '∞'}</span>
             </div>
-            <div className="h-2.5 w-full bg-slate-100 dark:bg-[#020617] rounded-full overflow-hidden border border-slate-200 dark:border-white/5 relative">
-              <div className="absolute top-0 left-0 h-full bg-gradient-to-r from-purple-500 to-indigo-400 rounded-full transition-all duration-1000 ease-out shadow-[0_0_10px_rgba(168,85,247,0.3)]" style={{ width: `${currentPlan?.limit_credits ? Math.min(((workspace?.usage?.credits || 0) / currentPlan.limit_credits) * 100, 100) : 0}%` }}></div>
-            </div>
-            <p className="text-xs text-slate-500 dark:text-[#888]">Used for heavy generative tasks.</p>
+            <UsageBar used={workspace?.usage?.credits || 0} limit={currentPlan?.limit_credits} baseClass="bg-gradient-to-r from-purple-500 to-indigo-400 shadow-[0_0_10px_rgba(168,85,247,0.3)]" />
+            <UsageNote used={workspace?.usage?.credits || 0} limit={currentPlan?.limit_credits} resetsAt={workspace?.usage?.resetsAt} fallback="Used for heavy generative tasks." />
           </div>
         </div>
       </div>
