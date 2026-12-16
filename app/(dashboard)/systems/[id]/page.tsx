@@ -35,7 +35,6 @@ export default function SystemDetailPage() {
   const go = (href: string) => (/^https?:/.test(href) ? (window.location.href = href) : router.push(href));
   const { data: systems, loading, setData } = useSystems();
   const [showConfig, setShowConfig] = useState(false);
-  const [recordingEnabled, setRecordingEnabled] = useState(true);
   const [isPending, startTransition] = useTransition();
   const [identity, setIdentity] = useState({ agentNickname: "Alex", agentAvatar: "bot", organizationName: "" });
   const [automations, setAutomations] = useState<SystemAutomation[]>([]);
@@ -229,31 +228,12 @@ export default function SystemDetailPage() {
                  <h3 className="text-sm font-semibold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
                    <ShieldCheck size={16} className="text-emerald-600 dark:text-[#10B981]" /> Compliance & Legal Settings
                  </h3>
-                 <p className="text-xs text-slate-500 dark:text-[#888] mb-6 max-w-lg">These settings are enforced by default to ensure all outbound voice agents operate within legal requirements for AI disclosure and call recording.</p>
+                 <p className="text-xs text-slate-500 dark:text-[#888] mb-6 max-w-lg">Voice agents should tell people they are speaking with an AI, and callers should be told when a call may be recorded. Many places require this. You are responsible for the rules that apply to your business and callers.</p>
 
-                 <div className="space-y-6">
-                   <div className="flex items-start justify-between">
-                     <div>
-                       <p className="text-sm font-medium text-slate-900 dark:text-white mb-1">AI Identification Disclosure (Default-On)</p>
-                       <p className="text-xs text-slate-500 dark:text-[#888] max-w-md">Every Voice Agent call will open with a disclosure that the recipient is speaking with an AI system. This cannot be disabled here.</p>
-                     </div>
-                     <div className="w-10 h-5 bg-emerald-500 rounded-full relative cursor-not-allowed opacity-80" title="Enforced by System">
-                       <div className="absolute right-1 top-0.5 w-4 h-4 bg-white rounded-full"></div>
-                     </div>
-                   </div>
-
-                   <div className="flex items-start justify-between pt-4 border-t border-slate-200 dark:border-white/5">
-                     <div>
-                       <p className="text-sm font-medium text-slate-900 dark:text-white mb-1">Call Recording & Disclosure</p>
-                       <p className="text-xs text-slate-500 dark:text-[#888] max-w-md">When enabled, all calls are recorded and a recording disclosure is announced near the start. Disabling this logs an entry to the Immutable Audit Logs.</p>
-                     </div>
-                     <button
-                       onClick={() => setRecordingEnabled(!recordingEnabled)}
-                       className={`w-10 h-5 rounded-full relative transition-colors ${recordingEnabled ? 'bg-emerald-500' : 'bg-slate-300 dark:bg-slate-700'}`}
-                     >
-                       <div className={`absolute top-0.5 w-4 h-4 bg-white rounded-full transition-all ${recordingEnabled ? 'right-1' : 'left-1'}`}></div>
-                     </button>
-                   </div>
+                 <div className="space-y-4 text-xs text-slate-500 dark:text-[#888] max-w-md">
+                   <p><span className="font-medium text-slate-900 dark:text-white">AI disclosure.</span> Turn on &quot;Tell callers they are speaking with an AI&quot; in Agent Config. We recommend keeping it on.</p>
+                   <p><span className="font-medium text-slate-900 dark:text-white">Call recording.</span> Off unless you turn it on in Agent Config. When it is on, callers are always told the call may be recorded.</p>
+                   <a href="/agent-config" className="inline-block font-medium text-sky-600 dark:text-sky-400 hover:underline">Open Agent Config</a>
                  </div>
               </div>
             </div>

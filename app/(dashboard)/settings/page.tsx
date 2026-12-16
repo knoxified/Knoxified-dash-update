@@ -11,8 +11,6 @@ import {
   addToEmailSuppressionList,
   removeFromEmailSuppressionList,
   getAuditLogs,
-  getDisclosureSettings,
-  toggleRecordingDisclosure,
   getComplianceAcknowledgment,
   submitComplianceAcknowledgment,
 } from "@/lib/actions/compliance-actions";
@@ -65,7 +63,6 @@ export default function SettingsPage() {
   const [suppressionList, setSuppressionList] = useState<any[]>([]);
   const [emailSuppressionList, setEmailSuppressionList] = useState<any[]>([]);
   const [auditLogs, setAuditLogs] = useState<any[]>([]);
-  const [recordingDisclosure, setRecordingDisclosure] = useState(true);
   const [newPhone, setNewPhone] = useState("");
   const [newEmail, setNewEmail] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
@@ -80,17 +77,15 @@ export default function SettingsPage() {
 
     async function loadData() {
       try {
-        const [suppression, emailSuppression, logs, disclosure, compliance] = await Promise.all([
+        const [suppression, emailSuppression, logs, compliance] = await Promise.all([
           getSuppressionList(),
           getEmailSuppressionList(),
           getAuditLogs(),
-          getDisclosureSettings(),
           getComplianceAcknowledgment(),
         ]);
         setSuppressionList(suppression);
         setEmailSuppressionList(emailSuppression);
         setAuditLogs(logs);
-        setRecordingDisclosure(disclosure.require_recording_disclosure);
         setAcknowledgedAt(compliance.acknowledgedAt);
         setAgreedVersion(compliance.agreedVersion);
         setProfile({ fullName: compliance.fullName, email: compliance.email });
@@ -198,20 +193,6 @@ export default function SettingsPage() {
         toast.success("Email removed from suppression list");
       } catch (err: any) {
         toast.error(`Failed to remove email: ${err.message}`);
-      }
-    });
-  };
-
-  const handleToggleDisclosure = (enabled: boolean) => {
-    startTransition(async () => {
-      try {
-        await toggleRecordingDisclosure(enabled);
-        setRecordingDisclosure(enabled);
-        const logs = await getAuditLogs();
-        setAuditLogs(logs);
-        toast.success(`Recording disclosure ${enabled ? "enabled" : "disabled"}`);
-      } catch (err: any) {
-        toast.error(`Failed to update disclosure setting: ${err.message}`);
       }
     });
   };
@@ -445,15 +426,14 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* Call Recording Disclosure (moved from the standalone Compliance page) */}
+      {/* Call recording notice. Callers are always told when recording is on (set in Agent Config). */}
       <div className="bg-white dark:bg-[#0d1117] border border-slate-200/60 dark:border-white/[0.05] rounded-2xl p-6 md:p-8 card-hover shadow-sm">
         <h2 className="text-[15px] font-bold text-slate-900 dark:text-white mb-4 flex items-center gap-2">
           <Lock className="w-4 h-4 text-slate-500 dark:text-white/40" /> Call Recording Disclosure
         </h2>
-        <label className="flex items-center gap-3 text-sm text-slate-700 dark:text-slate-300 cursor-pointer">
-          <input type="checkbox" checked={recordingDisclosure} disabled={isPending} onChange={(e) => handleToggleDisclosure(e.target.checked)} className="w-4 h-4 accent-[color:var(--accent)]" />
-          Disclose to call recipients that the call may be recorded
-        </label>
+        <p className="text-sm text-slate-700 dark:text-slate-300">
+          Call recording is off unless you turn it on in Agent Config. When it is on, callers are always told near the start of the call that it may be recorded, and this notice cannot be switched off. You remain responsible for the recording rules that apply to your business and callers.
+        </p>
       </div>
 
       {/* Compliance Acknowledgment -- real now: links to all seven actual
