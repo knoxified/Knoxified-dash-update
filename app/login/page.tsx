@@ -295,7 +295,7 @@ function LoginContent() {
             <p className="text-white/30 text-sm font-medium">
               Don&apos;t have an account?{" "}
               <a
-                href="https://knoxified.org/get-started"
+                href="https://knoxified.app/get-started"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-bold hover:opacity-70 transition-opacity"

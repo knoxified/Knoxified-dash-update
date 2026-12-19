@@ -9,7 +9,7 @@ import { alertOwner } from "@/lib/proofpulse-core";
 // Shared plumbing for system automations (the ones systems call on their own, with no human in the loop).
 
 export const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-export const APP_URL = () => process.env.APP_URL || "https://dashboard.knoxified.org";
+export const APP_URL = () => process.env.APP_URL || "https://dashboard.knoxified.app";
 const SMS_DAILY_CAP = 300;
 
 export type Gate = { ok: true; catalog: { id: string; credit_cost: number } } | { ok: false; skipped: string };

@@ -17,7 +17,7 @@ export interface Automation {
   };
 }
 
-// Synced against https://knoxified.org/automations on 2026-08-03.
+// Synced against https://knoxified.app/automations on 2026-08-03.
 // Metrics were intentionally left OFF new items rather than invented —
 // see note in chat about why fabricated per-user numbers are a problem
 // once this is a paying customer's own dashboard, not a marketing page.

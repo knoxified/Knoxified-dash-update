@@ -382,7 +382,7 @@ export default function SystemDetailPage() {
               : "Activate this system to give your voice agent this industry's knowledge and tone."}
           </p>
           {isCustom ? (
-            <a href="mailto:hello@knoxified.org?subject=Custom%20Agent%20System" className="px-5 py-2.5 bg-amber-500 text-slate-900 text-sm font-semibold rounded-lg transition-all hover:opacity-90 flex items-center gap-2 shadow-[0_0_15px_rgba(245,158,11,0.3)]">
+            <a href="mailto:hello@knoxified.app?subject=Custom%20Agent%20System" className="px-5 py-2.5 bg-amber-500 text-slate-900 text-sm font-semibold rounded-lg transition-all hover:opacity-90 flex items-center gap-2 shadow-[0_0_15px_rgba(245,158,11,0.3)]">
               Talk to Us
             </a>
           ) : (

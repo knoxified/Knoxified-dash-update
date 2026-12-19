@@ -1,8 +1,8 @@
 // Links to the legal pages hosted on the marketing site (knoxified-saas).
 const LINKS = [
-  { label: "Terms of Service", href: "https://knoxified.org/legal/terms" },
-  { label: "Privacy Policy", href: "https://knoxified.org/legal/privacy" },
-  { label: "Acceptable Use Policy", href: "https://knoxified.org/legal/acceptable-use" },
+  { label: "Terms of Service", href: "https://knoxified.app/legal/terms" },
+  { label: "Privacy Policy", href: "https://knoxified.app/legal/privacy" },
+  { label: "Acceptable Use Policy", href: "https://knoxified.app/legal/acceptable-use" },
 ];
 
 export function LegalLinks({ tone = "app", className = "" }: { tone?: "app" | "dark"; className?: string }) {

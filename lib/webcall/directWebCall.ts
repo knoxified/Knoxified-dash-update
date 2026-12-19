@@ -6,7 +6,7 @@
 // downsamples to 8 kHz, mu-law encodes it and sends it in that format, and
 // plays back whatever mu-law audio the agent sends.
 
-const VOICE_HOST = process.env.NEXT_PUBLIC_VOICE_STREAM_HOST || "https://voice.knoxified.org";
+const VOICE_HOST = process.env.NEXT_PUBLIC_VOICE_STREAM_HOST || "https://voice.knoxified.app";
 
 // Set NEXT_PUBLIC_WEBCALL_MODE=twilio to fall back to the Twilio browser call.
 export const USE_DIRECT_WEBCALL = process.env.NEXT_PUBLIC_WEBCALL_MODE !== "twilio";

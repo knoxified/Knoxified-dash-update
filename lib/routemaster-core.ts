@@ -92,7 +92,7 @@ export async function planRoute(p: PlanInput): Promise<PlanOk | PlanErr> {
     `. Total driving time about ${fmtDuration(result.total_duration_s)}, ${fmtDistance(result.total_distance_m)}${p.return_to_start ? ", including the way back to the start" : ""}.`;
 
   return {
-    ok: true, token: row.public_token, link: `${process.env.APP_URL || "https://dashboard.knoxified.org"}/trip/${row.public_token}`,
+    ok: true, token: row.public_token, link: `${process.env.APP_URL || "https://dashboard.knoxified.app"}/trip/${row.public_token}`,
     priority, return_to_start: !!p.return_to_start, start, stops: result.stops,
     total_distance_m: result.total_distance_m, total_duration_s: result.total_duration_s, spoken, warnings,
   };

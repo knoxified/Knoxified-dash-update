@@ -5,7 +5,7 @@
 Since you're using OpenNext with Cloudflare, here's how to verify your setup is working:
 
 ### 1. **Dashboard Functionality Test**
-1. Go to your dashboard: https://dashboard.knoxified.org/
+1. Go to your dashboard: https://dashboard.knoxified.app/
 2. Try these actions:
    - Start a voice call (look for "Start Call" button)
    - Log in/logout to test authentication
@@ -19,8 +19,8 @@ Since you're using OpenNext with Cloudflare, here's how to verify your setup is 
    - WORKER_SELF_REFERENCE → knoxified-dashboard
 
 ### 3. **Check API Routes**
-1. Visit: https://dashboard.knoxified.org/api/voice/health (if this endpoint exists)
-2. Try: https://dashboard.knoxified.org/api/voice/health
+1. Visit: https://dashboard.knoxified.app/api/voice/health (if this endpoint exists)
+2. Try: https://dashboard.knoxified.app/api/voice/health
 3. Check if it returns a successful response (200 OK)
 
 ### 4. **Security Check**

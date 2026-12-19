@@ -61,7 +61,7 @@ const safeReturn = (p: string | null | undefined) => (typeof p === "string" && p
 // Turns requirement keys into cards with buttons that go straight to the place that fixes them.
 export function resolveReqs(keys: string[], ctx: Ctx, returnTo?: string | null): ReqInfo[] {
   const back = encodeURIComponent(safeReturn(returnTo));
-  const oauth = (provider: string, need?: string) => `https://oauth.knoxified.org/auth/${provider}/start?user_id=${ctx.userId}${need ? `&need=${need}` : ""}&return_to=${back}`;
+  const oauth = (provider: string, need?: string) => `https://oauth.knoxified.app/auth/${provider}/start?user_id=${ctx.userId}${need ? `&need=${need}` : ""}&return_to=${back}`;
   const mail = (primary: boolean): FixAction[] => [
     { label: ctx.googleConnected && !ctx.googleMail ? "Allow Gmail sending" : "Connect Gmail", href: oauth("google", "mail"), primary },
     { label: "Connect Outlook", href: oauth("microsoft") },

@@ -36,7 +36,7 @@ export async function getRouteMasterData() {
     startAddress: (settingsR.data?.start_address as string | null) ?? "",
     startDisplay: (settingsR.data?.start_display as string | null) ?? "",
     routes: (routesR.data ?? []) as any[],
-    appUrl: process.env.APP_URL || "https://dashboard.knoxified.org",
+    appUrl: process.env.APP_URL || "https://dashboard.knoxified.app",
   };
 }
 

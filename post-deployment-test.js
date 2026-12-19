@@ -6,7 +6,7 @@
 console.log('=== Knoxified Post-Deployment Verification ===\n');
 
 console.log('✅ Dashboard Accessibility:');
-console.log('   - Visit: https://dashboard.knoxified.org/');
+console.log('   - Visit: https://dashboard.knoxified.app/');
 console.log('   - Verify the site loads correctly\n');
 
 console.log('✅ Service Connection Tests:');

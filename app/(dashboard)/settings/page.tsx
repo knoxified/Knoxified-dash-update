@@ -26,13 +26,13 @@ const ACCENT_COLORS = [
 ];
 
 const POLICY_LINKS = [
-  { label: "Terms and Conditions", href: "https://knoxified.org/legal/terms" },
-  { label: "Privacy Policy", href: "https://knoxified.org/legal/privacy" },
-  { label: "Acceptable Use Policy", href: "https://knoxified.org/legal/acceptable-use" },
-  { label: "AI Calling Guide", href: "https://knoxified.org/legal/ai-calling-guide" },
-  { label: "Data Processing Agreement", href: "https://knoxified.org/legal/dpa" },
-  { label: "Refund Policy", href: "https://knoxified.org/legal/refunds" },
-  { label: "Compliance Page", href: "https://knoxified.org/legal/compliance" },
+  { label: "Terms and Conditions", href: "https://knoxified.app/legal/terms" },
+  { label: "Privacy Policy", href: "https://knoxified.app/legal/privacy" },
+  { label: "Acceptable Use Policy", href: "https://knoxified.app/legal/acceptable-use" },
+  { label: "AI Calling Guide", href: "https://knoxified.app/legal/ai-calling-guide" },
+  { label: "Data Processing Agreement", href: "https://knoxified.app/legal/dpa" },
+  { label: "Refund Policy", href: "https://knoxified.app/legal/refunds" },
+  { label: "Compliance Page", href: "https://knoxified.app/legal/compliance" },
 ];
 
 function applyAccent(hex: string) {

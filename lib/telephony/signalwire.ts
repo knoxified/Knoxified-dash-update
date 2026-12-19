@@ -79,13 +79,13 @@ export const signalwireProvider: TelephonyProvider = {
   release: releaseNumber,
   search: searchNumbers,
   buy: (phoneNumber, label) =>
-    buyNumber(phoneNumber, process.env.VOICE_INBOUND_URL || "https://voice.knoxified.org/voice/inbound", label, smsInboundUrl()),
+    buyNumber(phoneNumber, process.env.VOICE_INBOUND_URL || "https://voice.knoxified.app/voice/inbound", label, smsInboundUrl()),
 };
 
 // ---------- Texting (Compatibility API) ----------
 
 export function smsInboundUrl() {
-  return `${process.env.APP_URL || "https://dashboard.knoxified.org"}/api/sms/inbound`;
+  return `${process.env.APP_URL || "https://dashboard.knoxified.app"}/api/sms/inbound`;
 }
 
 // Point a number's incoming texts at the dashboard so STOP replies are honoured.

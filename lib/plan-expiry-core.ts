@@ -33,7 +33,7 @@ export async function runPlanExpiry(): Promise<{ expired: number }> {
     await alertOwner(u.id, `Your Knoxified ${plan?.name || "plan"} has expired`,
       `Your ${plan?.name || "plan"} ended on ${fmtDate(new Date(u.billing_period_end))} and the ${GRACE_DAYS}-day grace period has passed.\n\n` +
       `Until you renew, callers to your line hear that it is temporarily unavailable, and your automations are paused. Your data is kept, and renewing restores your plan right away.\n\n` +
-      `Renew here: ${process.env.APP_URL || "https://dashboard.knoxified.org"}/billing`);
+      `Renew here: ${process.env.APP_URL || "https://dashboard.knoxified.app"}/billing`);
     out.expired++;
   }
   return out;

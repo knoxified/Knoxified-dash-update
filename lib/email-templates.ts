@@ -5,7 +5,7 @@
 export type TemplateEmail = { subject: string; body: string };
 
 // Mailboxes a sequence can send from. Must match the providers the auth
-// service (oauth.knoxified.org) supports and campaigns.provider's CHECK.
+// service (oauth.knoxified.app) supports and campaigns.provider's CHECK.
 export type MailProvider = "google" | "microsoft" | "zoho";
 export const MAIL_PROVIDERS: MailProvider[] = ["google", "microsoft", "zoho"];
 export const MAIL_PROVIDER_LABEL: Record<MailProvider, string> = {

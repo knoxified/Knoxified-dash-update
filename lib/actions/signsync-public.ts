@@ -42,7 +42,7 @@ export async function signDocument(token: string, typedName: string, consent: bo
 
   // Best-effort emails: a copy for the signer, and an alert for the owner. Neither blocks the signature.
   try {
-    const appUrl = process.env.APP_URL || "https://dashboard.knoxified.org";
+    const appUrl = process.env.APP_URL || "https://dashboard.knoxified.app";
     const link = `${appUrl}/doc/${token}`;
     await alertOwner(doc.user_id, `${name} signed "${doc.title}"`,
       `${name}${doc.recipient_email ? ` (${doc.recipient_email})` : ""} has signed "${doc.title}".\n\nYou can view the signed document and its certificate here:\n${link}\n\nThe signature details (time, IP address and document fingerprint) are on your SignSync board.`);

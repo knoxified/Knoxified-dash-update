@@ -15,7 +15,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const SMS_DAILY_CAP = 300;
 const SEND_FROM_HOUR = 9;
 const SEND_TO_HOUR = 19;
-const APP_URL = () => process.env.APP_URL || "https://dashboard.knoxified.org";
+const APP_URL = () => process.env.APP_URL || "https://dashboard.knoxified.app";
 
 export type SendInput = {
   user_id: string; name?: string | null; phone?: string | null; email?: string | null;

@@ -19,7 +19,7 @@ function IntegrationsPageInner() {
 
   const supabase = createClient();
 
-  // Handle the redirect back from oauth.knoxified.org after a connect
+  // Handle the redirect back from oauth.knoxified.app after a connect
   // attempt (?provider=google&status=connected|failed|invalid_state|...).
   useEffect(() => {
     const status = searchParams.get('status');
@@ -82,7 +82,7 @@ function IntegrationsPageInner() {
     // consent URL — the dashboard just kicks off the redirect and tells it
     // where to send the user back to when it's done.
     const returnTo = encodeURIComponent(window.location.pathname);
-    window.location.href = `https://oauth.knoxified.org/auth/${appId}/start?user_id=${user.id}&return_to=${returnTo}`;
+    window.location.href = `https://oauth.knoxified.app/auth/${appId}/start?user_id=${user.id}&return_to=${returnTo}`;
   };
 
   const [disconnecting, setDisconnecting] = useState<string | null>(null);

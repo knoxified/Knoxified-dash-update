@@ -75,7 +75,7 @@ async function fetchPage(url: string, timeoutMs: number): Promise<string | null>
     const res = await fetch(url, {
       redirect: "follow",
       signal: AbortSignal.timeout(timeoutMs),
-      headers: { "User-Agent": "KnoxifiedBot/1.0 (+https://knoxified.org)", Accept: "text/html,application/xhtml+xml" },
+      headers: { "User-Agent": "KnoxifiedBot/1.0 (+https://knoxified.app)", Accept: "text/html,application/xhtml+xml" },
     });
     if (!res.ok) return null;
     const type = res.headers.get("content-type") || "";

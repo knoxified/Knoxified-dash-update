@@ -1,6 +1,6 @@
 import { requireComplianceAcknowledged } from "@/lib/actions/compliance-actions";
 
-const N8N_BASE_URL = "https://n8n.knoxified.org";
+const N8N_BASE_URL = "https://n8n.knoxified.app";
 
 export async function POST(request: Request) {
   let body: Record<string, unknown>;

@@ -260,7 +260,7 @@ export default function SystemsPage() {
               <div className="flex items-center justify-between pt-5 border-t border-slate-200 dark:border-white/5">
                 {isCustom ? (
                   <a
-                    href="mailto:hello@knoxified.org?subject=Custom%20Agent%20System"
+                    href="mailto:hello@knoxified.app?subject=Custom%20Agent%20System"
                     onClick={(e) => e.stopPropagation()}
                     className={`flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-md ${theme.buttonBg} hover:opacity-90 transition-all ${theme.buttonShadow}`}
                   >

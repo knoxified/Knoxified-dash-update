@@ -8,7 +8,7 @@ const TABS = [
 ];
 
 // Billing and Integrations stay separate routes (Integrations handles the
-// OAuth redirect callback from oauth.knoxified.org -- moving that route
+// OAuth redirect callback from oauth.knoxified.app -- moving that route
 // risks silently breaking a live OAuth flow whose redirect URL is
 // configured outside this repo). This tab strip gets the "one unified
 // section" feel Knox wants without that risk.

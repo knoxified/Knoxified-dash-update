@@ -10,7 +10,7 @@ console.log('   - Check your Cloudflare dashboard for VOICE_AGENTS binding');
 console.log('   - Check your Cloudflare dashboard for OAUTH binding\n');
 
 console.log('✅ Manual Testing Steps:');
-console.log('   1. Visit your dashboard: https://dashboard.knoxified.org/');
+console.log('   1. Visit your dashboard: https://dashboard.knoxified.app/');
 console.log('   2. Try starting a voice call to test voice agent connection');
 console.log('   3. Try logging in to test OAuth connection\n');
 

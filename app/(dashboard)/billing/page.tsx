@@ -61,7 +61,7 @@ export default function BillingPage() {
 
   const handleUpgrade = async (plan: any) => {
     if (plan.name === "Custom") {
-      window.location.href = "mailto:sales@knoxified.org?subject=Enterprise%20Custom%20Plan";
+      window.location.href = "mailto:sales@knoxified.app?subject=Enterprise%20Custom%20Plan";
       return;
     }
 

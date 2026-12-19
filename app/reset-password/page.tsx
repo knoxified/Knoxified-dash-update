@@ -46,7 +46,7 @@ export default function ResetPasswordPage() {
       } else if (result.success) {
         setIsSuccess(true);
         setTimeout(() => {
-          window.location.href = 'https://dashboard.knoxified.org/login';
+          window.location.href = 'https://dashboard.knoxified.app/login';
         }, 3000);
       }
     } catch (e) {
@@ -118,7 +118,7 @@ export default function ResetPasswordPage() {
                 <h3 className="font-bold text-xl text-white">Password Updated!</h3>
                 <p className="text-sm font-medium">Your password has been successfully reset. Redirecting you to login...</p>
                 <div className="pt-4">
-                  <a href="https://dashboard.knoxified.org/login" className="text-[#00D4FF] font-bold hover:underline drop-shadow-sm">
+                  <a href="https://dashboard.knoxified.app/login" className="text-[#00D4FF] font-bold hover:underline drop-shadow-sm">
                     Click here if not redirected
                   </a>
                 </div>

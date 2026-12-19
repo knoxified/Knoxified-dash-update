@@ -3,7 +3,7 @@
 // Never throws and never blocks the page. Keep the dashboard copy of this file in sync.
 
 // Events are stored by the marketing site (same Supabase project, one funnel table).
-export const TRACK_ENDPOINT = 'https://knoxified.org/api/track';
+export const TRACK_ENDPOINT = 'https://knoxified.app/api/track';
 
 const UUID = () =>
   typeof crypto !== 'undefined' && 'randomUUID' in crypto
@@ -26,7 +26,7 @@ function visitorId(): string {
   if (!id) {
     id = UUID();
     const host = window.location.hostname;
-    const domain = host === 'knoxified.org' || host.endsWith('.knoxified.org') ? '; domain=.knoxified.org' : '';
+    const domain = host === 'knoxified.app' || host.endsWith('.knoxified.app') ? '; domain=.knoxified.app' : '';
     const secure = window.location.protocol === 'https:' ? '; Secure' : '';
     document.cookie = `${COOKIE}=${encodeURIComponent(id)}; max-age=${MAX_AGE}; path=/${domain}; SameSite=Lax${secure}`;
   }

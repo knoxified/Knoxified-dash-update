@@ -9,7 +9,7 @@ import { haversineKm, type RoutePoint, type RouteStop } from "@/lib/routemaster"
 const PHOTON = (process.env.GEOCODER_PHOTON_URL || "https://photon.komoot.io").replace(/\/$/, "");
 const NOMINATIM = (process.env.GEOCODER_NOMINATIM_URL || "https://nominatim.openstreetmap.org").replace(/\/$/, "");
 const OSRM = (process.env.OSRM_URL || "https://router.project-osrm.org").replace(/\/$/, "");
-const UA = `Knoxified-RouteMaster/1.0 (${process.env.ROUTEMASTER_CONTACT || "support@knoxified.org"})`;
+const UA = `Knoxified-RouteMaster/1.0 (${process.env.ROUTEMASTER_CONTACT || "support@knoxified.app"})`;
 const FAR_KM = 250;
 
 type Bias = { lat: number; lng: number } | null;
